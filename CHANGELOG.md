@@ -2,6 +2,22 @@
 
 All notable changes are documented here.
 
+## [1.0.1] - 2026-10-10
+
+### Fixed
+
+- Window, taskbar, and title-bar icon now render correctly; the 1.0.0 build
+  shipped an invalid icon and Windows showed a blank placeholder
+- Help and About pages no longer lose their text in the light theme
+- The oversized stray logo on the About page is gone
+- The license name in About is now a working link to the license file
+
+### Changed
+
+- App logo replaced with the community meme sticker (title bar and About)
+- Theme logo assets are now included in the release output
+- The executable now carries a file version so builds can be told apart
+
 ## [1.0.0] - 2026-09-08
 
 ### Added

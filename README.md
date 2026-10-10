@@ -72,7 +72,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md).
 
 - Developer: CurvesCat
 - Email: ronct.dev@icloud.com
-- Nexus Mods: <https://www.nexusmods.com/readyornot/mods/8575>
+- Nexus Mods: <https://www.nexusmods.com/readyornot/mods/8927>
 
 When reporting a bug, open the **Debug** page, click **Copy diagnostics**, and
 include the copied text in your message.

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using RoNCT.Analysis;
 using RoNCT.Core.Configuration;
 using RoNCT.Core.Deployment;
@@ -7,18 +8,26 @@ using RoNCT.Core.Selection;
 
 namespace RoNCT.App.Services;
 
+public sealed record SessionEvent(double OffsetSeconds, string Text);
+
 public sealed class GroupOutcome
 {
-    public GroupOutcome(string label, IReadOnlyList<string> mods, SessionResult result)
+    public GroupOutcome(
+        string label,
+        IReadOnlyList<string> mods,
+        SessionResult result,
+        IReadOnlyList<SessionEvent>? events = null)
     {
         Label = label;
         Mods = mods;
         Result = result;
+        Events = events ?? Array.Empty<SessionEvent>();
     }
 
     public string Label { get; }
     public IReadOnlyList<string> Mods { get; }
     public SessionResult Result { get; }
+    public IReadOnlyList<SessionEvent> Events { get; }
 }
 
 public sealed class TestRunResult
@@ -341,7 +350,7 @@ public static class TestRunner
             emit(
                 $"Testing group {groupIndex}/{plan.Groups.Count} " +
                 $"({group.Reason}): {string.Join(", ", items.Select(item => item.FileName))}");
-            var result = await RunConfigurationAsync(
+            var (result, events) = await RunConfigurationAsync(
                 items,
                 label,
                 exePath,
@@ -369,7 +378,7 @@ public static class TestRunner
                     }
                     fallbackIndex++;
                     var singleLabel = $"{label}-f{fallbackIndex}";
-                    var single = await RunConfigurationAsync(
+                    var (single, singleEvents) = await RunConfigurationAsync(
                         new[] { item },
                         singleLabel,
                         exePath,
@@ -383,7 +392,7 @@ public static class TestRunner
                     emit(
                         $"  {item.FileName} -> {single.Verdict}" +
                         (string.IsNullOrEmpty(single.Reason) ? string.Empty : $": {single.Reason}"));
-                    outcomes.Add(new GroupOutcome(singleLabel, new[] { item.FileName }, single));
+                    outcomes.Add(new GroupOutcome(singleLabel, new[] { item.FileName }, single, singleEvents));
                 }
             }
             else
@@ -391,12 +400,13 @@ public static class TestRunner
                 outcomes.Add(new GroupOutcome(
                     label,
                     items.Select(item => item.FileName).ToArray(),
-                    result));
+                    result,
+                    events));
             }
         }
     }
 
-    private static async Task<SessionResult> RunConfigurationAsync(
+    private static async Task<(SessionResult Result, IReadOnlyList<SessionEvent> Events)> RunConfigurationAsync(
         IReadOnlyList<ModItem> items,
         string label,
         string exePath,
@@ -409,6 +419,13 @@ public static class TestRunner
         CancellationToken cancellationToken)
     {
         var safeLabel = SanitizeLabel(label);
+        var clock = Stopwatch.StartNew();
+        var events = new List<SessionEvent>();
+        void Track(string text)
+        {
+            events.Add(new SessionEvent(clock.Elapsed.TotalSeconds, text));
+            emit(text);
+        }
         var groupDir = Path.Combine(sessionBase, safeLabel);
         var duplicateNames = items
             .GroupBy(item => item.FileName, StringComparer.OrdinalIgnoreCase)
@@ -417,14 +434,14 @@ public static class TestRunner
             .ToArray();
         if (duplicateNames.Length > 0)
         {
-            return new SessionResult(
+            return (new SessionResult(
                 TestVerdict.Conflict,
                 "Multiple selected files share the same name: " +
                 string.Join(", ", duplicateNames),
                 string.Empty,
                 false,
                 0,
-                Array.Empty<string>());
+                Array.Empty<string>()), events);
         }
         var unavailable = items
             .Where(item => IsInside(item.FilePath, gameModDir) && !File.Exists(item.FilePath))
@@ -432,14 +449,14 @@ public static class TestRunner
             .ToArray();
         if (unavailable.Length > 0)
         {
-            return new SessionResult(
+            return (new SessionResult(
                 TestVerdict.Error,
                 "Selected installed mods no longer exist in the Mod folder: " +
                 string.Join(", ", unavailable),
                 string.Empty,
                 false,
                 0,
-                Array.Empty<string>());
+                Array.Empty<string>()), events);
         }
         Directory.CreateDirectory(groupDir);
         var folderOperator = new ModFolderOperator(gameModDir, groupDir);
@@ -458,7 +475,7 @@ public static class TestRunner
             var parked = folderOperator.ParkOthers(keep);
             if (parked.Count > 0)
             {
-                emit($"  Parked {parked.Count} other installed mod(s) for this group.");
+                Track($"  Parked {parked.Count} other installed mod(s) for this group.");
             }
 
             var session = new GameSession(
@@ -470,23 +487,23 @@ public static class TestRunner
                 config.StartupTimeoutSeconds,
                 config.MenuHoldSeconds,
                 config.ExtraArgs,
-                emit,
+                Track,
                 cancellationToken);
             var result = await Task.Run(
                 () => session.Run(deployItems, safeLabel),
                 cancellationToken);
 
-            return result;
+            return (result, events);
         }
         catch (Exception exc)
         {
-            return new SessionResult(
+            return (new SessionResult(
                 TestVerdict.Error,
                 $"Session failed: {exc.Message}",
                 string.Empty,
                 false,
                 0,
-                Array.Empty<string>());
+                Array.Empty<string>()), events);
         }
         finally
         {
@@ -496,7 +513,7 @@ public static class TestRunner
             }
             catch (Exception exc)
             {
-                emit($"  Could not restore parked mods after {label}: {exc.Message}");
+                Track($"  Could not restore parked mods after {label}: {exc.Message}");
                 AppLog.Log($"TestRunner: restore failed for {label}: {exc}");
             }
             try

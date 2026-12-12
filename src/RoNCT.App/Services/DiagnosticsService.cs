@@ -29,10 +29,6 @@ public static class DiagnosticsService
         builder.AppendLine($"  Report dir: {Describe(config.ReportDir)}");
         builder.AppendLine($"  Backup dir: {Describe(config.BackupDir)}");
         builder.AppendLine($"  Quarantine dir: {Describe(config.QuarantineDir)}");
-        builder.AppendLine($"  Repak: {Describe(config.RepakExe)}");
-        builder.AppendLine($"  Dotnet: {Describe(config.DotnetExe)}");
-        builder.AppendLine($"  UAssetCLI: {Describe(config.UAssetCliDll)}");
-        builder.AppendLine($"  Engine: {config.Engine}");
         builder.AppendLine($"  Asset limit: {config.AssetLimit}");
         builder.AppendLine($"  Analyze dependencies: {config.AnalyzeDeps}");
         builder.AppendLine($"  Auto calibrate: {config.AutoCalibrate}");

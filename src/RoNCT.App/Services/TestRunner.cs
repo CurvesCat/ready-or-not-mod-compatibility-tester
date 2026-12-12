@@ -286,18 +286,10 @@ public static class TestRunner
         }
 
         emit("Analyzing asset dependencies before grouping (no game launch)...");
-        using var session = new Cue4AnalysisSession();
         var graph = await DependencyScanner.ScanGraphAsync(
-            repakExe: null,
-            dotnetExe: null,
-            uassetCliDll: null,
-            string.IsNullOrEmpty(config.Engine) ? "VER_UE5_4" : config.Engine,
             mods,
             config.AssetLimit > 0 ? config.AssetLimit : 0,
-            cancellationToken,
-            session,
-            session,
-            new Cue4AssetParser());
+            cancellationToken);
         emit(
             $"Dependency analysis done: {graph.Paks} pak(s), {graph.ParsedAssets} asset(s), " +
             $"{graph.Edges.Count} cross-mod edge(s), {graph.Unresolved} unresolved reference(s).");

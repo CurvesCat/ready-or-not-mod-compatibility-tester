@@ -32,9 +32,7 @@
             <TextBox x:Name="ExtraArgsBox" />
             <CheckBox x:Name="CloseRunningBox" />
             <CheckBox x:Name="AutoCalibrateBox" />
-            <ComboBox x:Name="SourceCombo" />
             <ComboBox x:Name="DispositionCombo" />
-            <CheckBox x:Name="WarmupBox" />
 
             <TextBlock x:Name="TimingSectionText" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,8,0,0" />
             <TextBox x:Name="StableBox" />
@@ -47,31 +45,6 @@
                 IsIndeterminate="True" />
 
             <TextBlock x:Name="ToolsSectionText" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,8,0,0" />
-            <Grid ColumnSpacing="8">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBox x:Name="RepakBox" />
-                <Button x:Name="BtnBrowseRepak" Grid.Column="1" Content="…" />
-            </Grid>
-            <Grid ColumnSpacing="8">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBox x:Name="DotnetBox" />
-                <Button x:Name="BtnBrowseDotnet" Grid.Column="1" Content="…" />
-            </Grid>
-            <Grid ColumnSpacing="8">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBox x:Name="UAssetCliBox" />
-                <Button x:Name="BtnBrowseUAssetCli" Grid.Column="1" Content="…" />
-            </Grid>
-            <TextBox x:Name="EngineBox" />
             <TextBox x:Name="AssetLimitBox" />
             <TextBox x:Name="WorkersBox" />
             <CheckBox x:Name="AnalyzeDepsBox" />

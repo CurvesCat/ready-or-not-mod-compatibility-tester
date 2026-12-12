@@ -270,20 +270,10 @@ public sealed partial class TestPage : Page, ILocalizablePage
         {
             var (graph, plan) = await Task.Run(async () =>
             {
-                using var session = new Cue4AnalysisSession();
                 var scan = await DependencyScanner.ScanGraphAsync(
-                    repakExe: null,
-                    dotnetExe: null,
-                    uassetCliDll: null,
-                    string.IsNullOrEmpty(AppSettings.Current.Engine)
-                        ? "VER_UE5_4"
-                        : AppSettings.Current.Engine,
                     items,
                     AppSettings.Current.AssetLimit > 0 ? AppSettings.Current.AssetLimit : 100,
-                    default,
-                    session,
-                    session,
-                    new Cue4AssetParser());
+                    default);
                 var names = items
                     .Select(item => item.FileName)
                     .Distinct(StringComparer.OrdinalIgnoreCase)

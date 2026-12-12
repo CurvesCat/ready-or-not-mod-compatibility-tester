@@ -43,10 +43,6 @@ public sealed partial class AdvancedPage : Page, ILocalizablePage
         StableBox.Header = Localizer.T("Settings.StableSeconds");
         StartupBox.Header = Localizer.T("Settings.StartupTimeout");
         MenuHoldBox.Header = Localizer.T("Settings.MenuHoldSeconds");
-        RepakBox.Header = Localizer.T("Settings.Repak");
-        DotnetBox.Header = Localizer.T("Settings.Dotnet");
-        UAssetCliBox.Header = Localizer.T("Settings.UAssetCli");
-        EngineBox.Header = Localizer.T("Settings.Engine");
         AssetLimitBox.Header = Localizer.T("Settings.AssetLimit");
         WorkersBox.Header = Localizer.T("Settings.Workers");
         AnalyzeDepsBox.Content = Localizer.T("Settings.AnalyzeDeps");
@@ -56,20 +52,8 @@ public sealed partial class AdvancedPage : Page, ILocalizablePage
         ReportDirBox.Header = Localizer.T("Settings.ReportDir");
         BackupDirBox.Header = Localizer.T("Settings.BackupDir");
         QuarantineDirBox.Header = Localizer.T("Settings.QuarantineDir");
-        SourceCombo.Header = Localizer.T("Settings.Source");
         DispositionCombo.Header = Localizer.T("Settings.Disposition");
-        WarmupBox.Content = Localizer.T("Settings.Warmup");
-        RefreshSourceCombo();
         RefreshDispositionCombo();
-    }
-
-    private void RefreshSourceCombo()
-    {
-        var index = AppSettings.Current.Source == "installed" ? 1 : 0;
-        SourceCombo.Items.Clear();
-        SourceCombo.Items.Add(Localizer.T("Settings.Source.Folder"));
-        SourceCombo.Items.Add(Localizer.T("Settings.Source.Installed"));
-        SourceCombo.SelectedIndex = index;
     }
 
     private void RefreshDispositionCombo()
@@ -96,11 +80,6 @@ public sealed partial class AdvancedPage : Page, ILocalizablePage
         StableBox.Text = cfg.StableSeconds.ToString();
         StartupBox.Text = cfg.StartupTimeoutSeconds.ToString();
         MenuHoldBox.Text = cfg.MenuHoldSeconds.ToString();
-        RepakBox.Text = ResolveTool(cfg.RepakExe, "repak", "repak.exe");
-        DotnetBox.Text = ResolveTool(cfg.DotnetExe, "dotnet", "dotnet.exe");
-        UAssetCliBox.Text = ResolveTool(
-            cfg.UAssetCliDll, "uassetcli", "UAssetCLI.dll");
-        EngineBox.Text = string.IsNullOrEmpty(cfg.Engine) ? "VER_UE5_4" : cfg.Engine;
         AssetLimitBox.Text = cfg.AssetLimit.ToString();
         WorkersBox.Text = cfg.Workers.ToString();
         AnalyzeDepsBox.IsChecked = cfg.AnalyzeDeps;
@@ -118,17 +97,6 @@ public sealed partial class AdvancedPage : Page, ILocalizablePage
             : cfg.QuarantineDir;
     }
 
-    private static string ResolveTool(string configured, params string[] parts)
-    {
-        if (!string.IsNullOrEmpty(configured))
-        {
-            return configured;
-        }
-        var path = Path.Combine(
-            AppSettings.DataDirectory, "tools", Path.Combine(parts));
-        return File.Exists(path) ? path : string.Empty;
-    }
-
     private void BtnSave_Click(object sender, RoutedEventArgs e)
     {
         PersistEdits();
@@ -144,16 +112,10 @@ public sealed partial class AdvancedPage : Page, ILocalizablePage
         cfg.ExtraArgs = ExtraArgsBox.Text.Trim();
         cfg.CloseRunning = CloseRunningBox.IsChecked == true;
         cfg.AutoCalibrate = AutoCalibrateBox.IsChecked == true;
-        cfg.Source = SourceCombo.SelectedIndex == 1 ? "installed" : "folder";
         cfg.Disposition = DispositionCombo.SelectedIndex == 1 ? "delete" : "quarantine";
-        cfg.Warmup = WarmupBox.IsChecked == true;
         if (double.TryParse(StableBox.Text, out var v1)) cfg.StableSeconds = v1;
         if (double.TryParse(StartupBox.Text, out var v2)) cfg.StartupTimeoutSeconds = v2;
         if (double.TryParse(MenuHoldBox.Text, out var v3)) cfg.MenuHoldSeconds = v3;
-        cfg.RepakExe = RepakBox.Text.Trim();
-        cfg.DotnetExe = DotnetBox.Text.Trim();
-        cfg.UAssetCliDll = UAssetCliBox.Text.Trim();
-        cfg.Engine = string.IsNullOrEmpty(EngineBox.Text.Trim()) ? "VER_UE5_4" : EngineBox.Text.Trim();
         if (int.TryParse(AssetLimitBox.Text, out var v4)) cfg.AssetLimit = v4;
         if (int.TryParse(WorkersBox.Text, out var v5)) cfg.Workers = v5;
         cfg.AnalyzeDeps = AnalyzeDepsBox.IsChecked == true;
@@ -246,12 +208,6 @@ public sealed partial class AdvancedPage : Page, ILocalizablePage
         await BrowseFolderAsync(GameRootBox);
     private async void BtnBrowseExe_Click(object sender, RoutedEventArgs e) =>
         await BrowseFileAsync(ExePathBox, ".exe");
-    private async void BtnBrowseRepak_Click(object sender, RoutedEventArgs e) =>
-        await BrowseFileAsync(RepakBox, ".exe");
-    private async void BtnBrowseDotnet_Click(object sender, RoutedEventArgs e) =>
-        await BrowseFileAsync(DotnetBox, ".exe");
-    private async void BtnBrowseUAssetCli_Click(object sender, RoutedEventArgs e) =>
-        await BrowseFileAsync(UAssetCliBox, ".dll");
     private async void BtnBrowseReportDir_Click(object sender, RoutedEventArgs e) =>
         await BrowseFolderAsync(ReportDirBox);
     private async void BtnBrowseBackupDir_Click(object sender, RoutedEventArgs e) =>

@@ -28,6 +28,16 @@
                 <Button x:Name="BtnPickFolder" Click="BtnPickFolder_Click" />
                 <Button x:Name="BtnPickFiles" Click="BtnPickFiles_Click" />
                 <Button x:Name="BtnClear" Click="BtnClear_Click" />
+                <Button
+                    x:Name="BtnTest"
+                    Click="BtnTest_Click"
+                    Margin="12,0,0,0"
+                    Style="{StaticResource AccentButtonStyle}" />
+                <Button x:Name="BtnAnalyze" Click="BtnAnalyze_Click" />
+                <Button
+                    x:Name="BtnCancel"
+                    Click="BtnCancel_Click"
+                    Visibility="Collapsed" />
             </StackPanel>
             <TextBlock x:Name="SelectionStatusText" Opacity="0.7" />
         </StackPanel>
@@ -38,6 +48,10 @@
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
+            <Border
+                Padding="12"
+                CornerRadius="8"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
             <Grid RowSpacing="6">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -92,8 +106,14 @@
                     </ListView.ItemTemplate>
                 </ListView>
             </Grid>
+            </Border>
 
-            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+            <Border
+                Grid.Column="1"
+                Padding="16"
+                CornerRadius="8"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <StackPanel Spacing="10">
                     <TextBlock
                         x:Name="DetailEmpty"
@@ -134,17 +154,10 @@
                     </StackPanel>
                 </StackPanel>
             </ScrollViewer>
+            </Border>
         </Grid>
 
         <StackPanel Grid.Row="3" Spacing="8">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button x:Name="BtnTest" Click="BtnTest_Click" Style="{StaticResource AccentButtonStyle}" />
-                <Button x:Name="BtnAnalyze" Click="BtnAnalyze_Click" />
-                <Button
-                    x:Name="BtnCancel"
-                    Click="BtnCancel_Click"
-                    Visibility="Collapsed" />
-            </StackPanel>
             <ProgressBar x:Name="Progress" Visibility="Collapsed" IsIndeterminate="True" />
             <TextBlock x:Name="LogText" Opacity="0.8" TextWrapping="Wrap" />
         </StackPanel>

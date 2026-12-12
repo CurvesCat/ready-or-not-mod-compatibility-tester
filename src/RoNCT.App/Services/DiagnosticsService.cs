@@ -4,8 +4,8 @@ using RoNCT.Core.Configuration;
 namespace RoNCT.App.Services;
 
 /// <summary>
-/// Builds a support-ready diagnostic snapshot without leaking secrets such as
-/// the Nexus API key. Users can copy this text when reporting a bug.
+/// Builds a support-ready diagnostic snapshot without leaking secrets.
+/// Users can copy this text when reporting a bug.
 /// </summary>
 public static class DiagnosticsService
 {
@@ -19,7 +19,7 @@ public static class DiagnosticsService
         builder.AppendLine("Architecture: " + RuntimeInformation.OSArchitecture);
         builder.AppendLine("Data directory: " + AppSettings.DataDirectory);
         builder.AppendLine();
-        builder.AppendLine("Settings (API key hidden):");
+        builder.AppendLine("Settings:");
         builder.AppendLine($"  Language: {config.Language}");
         builder.AppendLine($"  Theme: {config.ThemeMode}");
         builder.AppendLine($"  Mod folder: {Describe(config.ModFolder)}");

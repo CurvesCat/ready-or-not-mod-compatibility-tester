@@ -22,6 +22,12 @@ All notable changes are documented here.
 
 ### Removed
 
+- The Nexus Mods integration: identification page, API client, requirement
+  checks, the `NexusApiKey` setting and its localization strings. Nexus
+  forbids personal API keys inside third-party apps, so shipping it put users'
+  accounts at risk
+- Dead Advanced settings (repak/dotnet/UAssetCLI paths, engine version, test
+  source, warm-up launch) and the unreachable repak/UAssetCLI fallback code
 - Unused configuration fields (`UpdateManifestUrl`, `ExcludeFiles`) and the
   unused `Analysis.ToolMissing` localization string
 

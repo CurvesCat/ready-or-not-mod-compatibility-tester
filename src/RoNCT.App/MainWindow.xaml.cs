@@ -125,7 +125,6 @@ public sealed partial class MainWindow : Window
         var type = tag switch
         {
             "test" => typeof(TestPage),
-            "nexus" => typeof(NexusPage),
             "backup" => typeof(BackupPage),
             "quarantine" => typeof(QuarantinePage),
             "debug" => typeof(DebugPage),
@@ -144,10 +143,6 @@ public sealed partial class MainWindow : Window
             else if (page is AdvancedPage advancedPage)
             {
                 advancedPage.AttachWindow(this);
-            }
-            else if (page is NexusPage nexusPage)
-            {
-                nexusPage.AttachWindow(this);
             }
         }
 
@@ -216,7 +211,6 @@ public sealed partial class MainWindow : Window
         TitleHelpButton.Content = Localizer.T("TitleBar.Help");
         TitleAboutButton.Content = Localizer.T("TitleBar.About");
         NavTestItem.Content = Localizer.T("Nav.Test");
-        NavNexusItem.Content = Localizer.T("Nav.Nexus");
         NavBackupItem.Content = Localizer.T("Nav.Backup");
         NavQuarantineItem.Content = Localizer.T("Nav.Quarantine");
         NavDebugItem.Content = Localizer.T("Nav.Debug");

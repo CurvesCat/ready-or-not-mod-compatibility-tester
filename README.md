@@ -17,7 +17,6 @@ Documents folder.
 - One-click compatibility tests with per-mod isolation and automatic grouping
 - Dependency-aware group planning from in-process asset analysis
 - Safe backup, rollback, quarantine, and restore
-- Nexus Mods identification, confirm/ignore history, and requirement checks
 - Startup-time calibration with result caching and OCR-based menu detection
 - Cancellable runs without UI freezes
 - Bilingual interface (English / 中文) with instant language switching
@@ -48,17 +47,6 @@ folder. Do not place it inside a protected folder such as `Program Files`.
 5. Use **Stop** to cancel a run safely at any time.
 
 Use the **Help** button in the title bar for the full built-in guide.
-
-## Nexus Mods API
-
-Nexus features require your personal Nexus API key:
-
-1. Open <https://www.nexusmods.com/settings/api-keys> and scroll to the bottom.
-2. Generate and copy the **Personal API Key**.
-3. Paste it into the Nexus page inside RoNCT and click **Save key**.
-
-Your key is stored in the local `config.json` next to the executable and is
-only sent to the official Nexus Mods API.
 
 ## Building from source
 

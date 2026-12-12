@@ -15,9 +15,7 @@ RoNCT is a C# / WinUI 3 desktop application organized into:
    isolated test groups.
 3. **Test runner** backs up the mod folder, deploys one group at a time,
    launches the game, watches for crashes/errors, then restores the folder.
-4. **Nexus** uses MD5/filename matching plus the user's API key to identify
-   mods and check requirements.
-5. **Calibration** measures game startup once and caches the result.
+4. **Calibration** measures game startup once and caches the result.
 
 All user data is stored next to the executable and never written to the user's
 Documents or AppData by default.

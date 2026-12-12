@@ -123,7 +123,7 @@ public sealed partial class BackupPage : Page, ILocalizablePage
             Title = Localizer.T("Backup.DeleteTitle"),
             Content = Localizer.T("Backup.DeleteConfirm"),
             PrimaryButtonText = Localizer.T("Backup.Delete"),
-            CloseButtonText = Localizer.T("Nexus.TutorialClose"),
+            CloseButtonText = Localizer.T("Common.Close"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = XamlRoot,
         };

@@ -26,28 +26,22 @@ public static class HelpTutorial
         依赖关系、未解析引用、解析错误、测试分组。确认分组没问题后，
         点「按分组开始一键测试」即可按分析结果测试。
 
-        4. Nexus 识别与前置检查
-        先在 Nexus 页填入你的 API Key 并保存，再点「识别当前 Mod」。
-        无法精确匹配时会给出候选，选中后点「确认这个」，以后不会再问。
-        已确认的 Mod 可以点「检查依赖」，列出缺失或已安装的前置；
-        若本机可以组成依赖分组，还能直接按分组开始一键测试。
-
-        5. 备份、还原与隔离区
+        4. 备份、还原与隔离区
         「备份与还原」页可以创建备份、还原并回滚，或删除旧备份。
         测试中被判不可用的 Mod 会出现在「隔离区」，可打开目录查看，
         确认无用后再删除或清空。
 
-        6. 调试与反馈
+        5. 调试与反馈
         如果软件出现问题，请到「调试区」点「复制诊断信息」，
         把它连同截图一起发给开发者，能大大加快修复速度。
 
-        7. 高级选项
+        6. 高级选项
         「游戏」里可修改游戏根目录、启动程序和额外参数；
         「计时」区可以调整稳定判定、启动超时和主菜单保持秒数。
         点「立即进行启动时长测试」会启动游戏实测一次，
         并把建议的数值自动填回。
 
-        8. 联系开发者
+        7. 联系开发者
         邮箱：ronct.dev@icloud.com
         反馈 Bug 时请附上「调试区」复制的诊断信息。
         """;
@@ -72,30 +66,22 @@ public static class HelpTutorial
         Dependencies, Unresolved, Errors, and Test groups. Once the groups look
         right, click "Start one-click test with these groups" to test by them.
 
-        4. Nexus identification and requirements
-        On the Nexus page, enter and save your API key, then click "Identify current
-        mods". If there is no exact match, candidates are offered; choose one and
-        click "Confirm this" so it is remembered.
-        For confirmed mods, click "Check dependencies" to see missing or installed
-        requirements. When enough local mods exist, you can also start a test run
-        grouped by dependencies.
-
-        5. Backup, restore, and quarantine
+        4. Backup, restore, and quarantine
         The "Backup" page can create a backup, restore and roll back, or delete old
         backups. Unusable mods moved out of the game folder appear in "Quarantine",
         where you can open the folder, delete selected files, or empty it.
 
-        6. Debugging and feedback
+        5. Debugging and feedback
         If something goes wrong, open the "Debug" page and click "Copy diagnostics",
         then send that text together with a screenshot to the developers.
 
-        7. Advanced options
+        6. Advanced options
         Under "Game" you can change the game root, executable, and extra launch
         arguments. Under "Timing" you can adjust stable seconds, the startup
         timeout, and the main-menu hold time. Click "Calibrate startup timing now"
         to launch the game once and auto-fill recommended values.
 
-        8. Contact
+        7. Contact
         Email: ronct.dev@icloud.com
         When reporting a bug, please include the diagnostics text from the Debug page.
         """;

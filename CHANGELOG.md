@@ -2,15 +2,23 @@
 
 All notable changes are documented here.
 
-## [Unreleased]
+## [1.0.2] - 2026-12-12
+
+### Added
+
+- The test page is now a queue: each mod shows a status dot (queued, running,
+  pass, fail, skipped), and selecting one shows its verdict plus a
+  timestamped timeline of what the test observed, with "retest this one" and
+  "open report folder" actions
 
 ### Changed
 
 - The solution builds with a plain `dotnet build RoNCT.sln`; `Any CPU` now maps
   to the app's x64 platform instead of x86
 - CI caches NuGet packages, checks formatting, and uses current action versions
+- Dependencies updated: Windows App SDK 2.7.2, CUE4Parse 1.2.2.202612,
+  System.Drawing.Common 11.0.1, Microsoft.Bcl.Memory 11.0.1, and test tooling
 - Source files normalized to LF line endings and UTF-8 without BOM
-- `System.Drawing.Common` and `Microsoft.Bcl.Memory` updated to 10.0.16
 
 ### Fixed
 
@@ -28,8 +36,13 @@ All notable changes are documented here.
   accounts at risk
 - Dead Advanced settings (repak/dotnet/UAssetCLI paths, engine version, test
   source, warm-up launch) and the unreachable repak/UAssetCLI fallback code
-- Unused configuration fields (`UpdateManifestUrl`, `ExcludeFiles`) and the
-  unused `Analysis.ToolMissing` localization string
+- Unused configuration fields (`UpdateManifestUrl`, `ExcludeFiles`) and unused
+  localization strings
+
+### Security
+
+- The main branch is protected: changes need a pull request with a passing
+  build, and force pushes or deleting the branch are blocked
 
 ## [1.0.1] - 2026-10-10
 

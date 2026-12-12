@@ -1,4 +1,4 @@
-RoNCT 1.0.1 - Third-Party Notices
+RoNCT 1.0.2 - Third-Party Notices
 
 This release is a self-contained .NET application and dynamically links to
 the following third-party components under their own licenses:

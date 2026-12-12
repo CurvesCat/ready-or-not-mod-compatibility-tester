@@ -31,6 +31,10 @@ the following third-party components under their own licenses:
    - Project: https://github.com/dotnet/winforms
    - License: MIT
 
+8. Microsoft.Bcl.Memory
+   - Project: https://github.com/dotnet/dotnet
+   - License: MIT
+
 Upstream license texts and notices are available from the projects listed
 above. RoNCT does not bundle or invoke repak, UAssetCLI, or a separate Python
 runtime in the C# release.

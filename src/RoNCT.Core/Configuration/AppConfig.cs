@@ -19,9 +19,7 @@ public sealed class AppConfig
     public double StartupTimeoutSeconds { get; set; } = 120;
     public double MenuHoldSeconds { get; set; } = 6;
     public bool AutoCalibrate { get; set; } = true;
-    public string Source { get; set; } = "folder";
     public string Disposition { get; set; } = "quarantine";
-    public bool Warmup { get; set; }
 
     // Directories and backup
     public string ReportDir { get; set; } = string.Empty;
@@ -31,13 +29,9 @@ public sealed class AppConfig
     public long BackupMaxFileMb { get; set; } = 1500;
     public long BackupMaxTotalMb { get; set; } = 10000;
 
-    // Analysis tools
-    public string RepakExe { get; set; } = string.Empty;
-    public string DotnetExe { get; set; } = string.Empty;
-    public string UAssetCliDll { get; set; } = string.Empty;
+    // Analysis
     public int AssetLimit { get; set; } = 100;
     public int Workers { get; set; } = 4;
-    public string Engine { get; set; } = "VER_UE5_4";
     public bool AnalyzeDeps { get; set; } = true;
 
     // Calibration cache: remember which exe/args were last calibrated so the

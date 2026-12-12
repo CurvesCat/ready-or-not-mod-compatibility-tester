@@ -5,32 +5,6 @@ using RoNCT.Core.Selection;
 
 namespace RoNCT.App.Services;
 
-public sealed class DependencyScanResult
-{
-    public DependencyScanResult(
-        int paks,
-        int parsedAssets,
-        int edges,
-        int unresolved,
-        int parseErrors,
-        int conflicts)
-    {
-        Paks = paks;
-        ParsedAssets = parsedAssets;
-        Edges = edges;
-        Unresolved = unresolved;
-        ParseErrors = parseErrors;
-        Conflicts = conflicts;
-    }
-
-    public int Paks { get; }
-    public int ParsedAssets { get; }
-    public int Edges { get; }
-    public int Unresolved { get; }
-    public int ParseErrors { get; }
-    public int Conflicts { get; }
-}
-
 public sealed class DependencyScanGraph
 {
     public DependencyScanGraph(
@@ -85,67 +59,33 @@ public sealed record ParseErrorDetail(
 
 public static class DependencyScanner
 {
-    public static async Task<DependencyScanResult> RunAsync(
-        string? repakExe,
-        string? dotnetExe,
-        string? uassetCliDll,
-        string engine,
+    public static Task<DependencyScanGraph> ScanGraphAsync(
         IReadOnlyList<ModItem> mods,
         int assetLimit = 100,
-        CancellationToken cancellationToken = default,
-        IPakInspector? pakInspector = null,
-        IPakFileReader? pakFileReader = null,
-        IAssetParser? assetParser = null)
+        CancellationToken cancellationToken = default)
     {
-        var graph = await ScanGraphAsync(
-            repakExe,
-            dotnetExe,
-            uassetCliDll,
-            engine,
-            mods,
-            assetLimit,
-            cancellationToken,
-            pakInspector,
-            pakFileReader,
-            assetParser);
-        return new DependencyScanResult(
-            graph.Paks,
-            graph.ParsedAssets,
-            graph.Edges.Count,
-            graph.Unresolved,
-            graph.ParseErrors.Count,
-            graph.ConflictCount);
-    }
+        using var session = new Cue4AnalysisSession();
+        var parser = new Cue4AssetParser();
 
-    public static async Task<DependencyScanGraph> ScanGraphAsync(
-        string? repakExe,
-        string? dotnetExe,
-        string? uassetCliDll,
-        string engine,
-        IReadOnlyList<ModItem> mods,
-        int assetLimit = 100,
-        CancellationToken cancellationToken = default,
-        IPakInspector? pakInspector = null,
-        IPakFileReader? pakFileReader = null,
-        IAssetParser? assetParser = null)
-    {
         var inventories = new List<PakInventory>();
         foreach (var mod in mods)
         {
-            var assets = await ListAssetsSafeAsync(
-                mod.FilePath, repakExe, pakInspector, cancellationToken);
-            if (assets is not null)
+            cancellationToken.ThrowIfCancellationRequested();
+            try
             {
+                var assets = session.ListAssets(mod.FilePath);
                 inventories.Add(new PakInventory(mod.FilePath, mod.FileName, assets));
+            }
+            catch
+            {
+                // An unreadable pak contributes nothing to the graph.
             }
         }
 
         var providerMap = ProviderMap.Build(inventories);
         var conflicts = StaticConflictAnalyzer.Analyze(
             inventories,
-            (pakPath, internalPath) =>
-                ReadBytesSafe(pakPath, internalPath, repakExe, pakFileReader)
-                ?? Array.Empty<byte>());
+            (pakPath, internalPath) => ReadBytesSafe(session, pakPath, internalPath));
         var conflictPairs = conflicts
             .Where(conflict => conflict.Kind == StaticConflictKind.Overwrite)
             .Select(conflict => (IReadOnlyList<string>)conflict.Providers
@@ -161,7 +101,6 @@ public static class DependencyScanner
         var unresolvedReferences = new List<UnresolvedReference>();
         var parseErrors = new List<ParseErrorDetail>();
         var parsedAssets = 0;
-        var useInProcess = pakFileReader is not null && assetParser is not null;
 
         foreach (var inventory in inventories)
         {
@@ -171,63 +110,43 @@ public static class DependencyScanner
 
             foreach (var stem in stems)
             {
-                if (cancellationToken.IsCancellationRequested)
+                cancellationToken.ThrowIfCancellationRequested();
+
+                var uassetBytes = ReadBytesSafe(session, inventory.PakPath, stem + ".uasset");
+                if (uassetBytes.Length == 0)
                 {
-                    break;
+                    continue;
                 }
 
-                IReadOnlyList<string> references;
-                if (useInProcess)
+                byte[]? uexpBytes = null;
+                if (inventory.InternalPaths.Contains(
+                        stem + ".uexp", StringComparer.OrdinalIgnoreCase))
                 {
-                    var uassetBytes = ReadBytesSafe(
-                        inventory.PakPath, stem + ".uasset", repakExe, pakFileReader);
-                    if (uassetBytes is null)
+                    uexpBytes = ReadBytesSafe(session, inventory.PakPath, stem + ".uexp");
+                    if (uexpBytes.Length == 0)
                     {
-                        continue;
+                        uexpBytes = null;
                     }
-
-                    byte[]? uexpBytes = null;
-                    if (inventory.InternalPaths.Contains(
-                            stem + ".uexp", StringComparer.OrdinalIgnoreCase))
-                    {
-                        uexpBytes = ReadBytesSafe(
-                            inventory.PakPath, stem + ".uexp", repakExe, pakFileReader);
-                    }
-
-                    AssetImports? imports = null;
-                    try
-                    {
-                        imports = assetParser!.Parse(uassetBytes, uexpBytes);
-                    }
-                    catch (Exception exc)
-                    {
-                        parseErrors.Add(new ParseErrorDetail(
-                            inventory.FileName, stem + ".uasset", exc.Message));
-                        imports = null;
-                    }
-                    if (imports is null)
-                    {
-                        continue;
-                    }
-
-                    parsedAssets++;
-                    references = imports.ImportNames.Concat(imports.SoftReferences).ToArray();
-                }
-                else
-                {
-                    var json = await RunSubprocessParseAsync(
-                        dotnetExe, uassetCliDll, repakExe, inventory, stem, engine,
-                        cancellationToken);
-                    if (json is null)
-                    {
-                        continue;
-                    }
-
-                    parsedAssets++;
-                    references = CollectReferences(json).ToArray();
                 }
 
-                foreach (var reference in references)
+                AssetImports? imports;
+                try
+                {
+                    imports = parser.Parse(uassetBytes, uexpBytes);
+                }
+                catch (Exception exc)
+                {
+                    parseErrors.Add(new ParseErrorDetail(
+                        inventory.FileName, stem + ".uasset", exc.Message));
+                    continue;
+                }
+                if (imports is null)
+                {
+                    continue;
+                }
+
+                parsedAssets++;
+                foreach (var reference in imports.ImportNames.Concat(imports.SoftReferences))
                 {
                     var (mod, confidence) = ProviderMap.MatchReference(
                         reference, providerMap, inventory.FileName);
@@ -252,149 +171,31 @@ public static class DependencyScanner
             }
         }
 
-        var dependencyEdges = edges
-            .Select(edge => new DependencyEdge(edge.From, edge.To))
-            .ToArray();
-        var detailedEdges = edgeDetails
-            .Select(edge => new DependencyEdgeDetail(
-                edge.From, edge.To, edge.Asset, edge.Confidence))
-            .ToArray();
-        return new DependencyScanGraph(
+        return Task.FromResult(new DependencyScanGraph(
             inventories.Count,
             parsedAssets,
-            dependencyEdges,
+            edges.Select(edge => new DependencyEdge(edge.From, edge.To)).ToArray(),
             unresolved,
-            detailedEdges,
+            edgeDetails
+                .Select(edge => new DependencyEdgeDetail(
+                    edge.From, edge.To, edge.Asset, edge.Confidence))
+                .ToArray(),
             unresolvedReferences,
             parseErrors,
             conflictPairs,
-            conflicts.Count);
+            conflicts.Count));
     }
 
-    private static async Task<IReadOnlyList<string>?> ListAssetsSafeAsync(
-        string pakPath,
-        string? repakExe,
-        IPakInspector? pakInspector,
-        CancellationToken cancellationToken)
+    private static byte[] ReadBytesSafe(
+        Cue4AnalysisSession session, string pakPath, string internalPath)
     {
-        if (pakInspector is not null)
-        {
-            try
-            {
-                return pakInspector.ListAssets(pakPath);
-            }
-            catch
-            {
-                return null;
-            }
-        }
-
-        if (string.IsNullOrEmpty(repakExe))
-        {
-            return null;
-        }
-
-        return await PakLister.ListAssetsAsync(repakExe, pakPath, cancellationToken);
-    }
-
-    private static byte[]? ReadBytesSafe(
-        string pakPath,
-        string internalPath,
-        string? repakExe,
-        IPakFileReader? pakFileReader)
-    {
-        if (pakFileReader is not null)
-        {
-            try
-            {
-                return pakFileReader.ReadFile(pakPath, internalPath);
-            }
-            catch
-            {
-                return null;
-            }
-        }
-
-        if (string.IsNullOrEmpty(repakExe))
-        {
-            return null;
-        }
-
-        return PakLister.ReadFileBytes(repakExe, pakPath, internalPath);
-    }
-
-    private static async Task<UAssetJson?> RunSubprocessParseAsync(
-        string? dotnetExe,
-        string? uassetCliDll,
-        string? repakExe,
-        PakInventory inventory,
-        string stem,
-        string engine,
-        CancellationToken cancellationToken)
-    {
-        if (string.IsNullOrEmpty(dotnetExe) ||
-            string.IsNullOrEmpty(uassetCliDll) ||
-            string.IsNullOrEmpty(repakExe))
-        {
-            return null;
-        }
-
-        var uassetBytes = ReadBytesSafe(
-            inventory.PakPath, stem + ".uasset", repakExe, pakFileReader: null);
-        if (uassetBytes is null)
-        {
-            return null;
-        }
-
-        var tempRoot = Path.Combine(
-            Path.GetTempPath(), "ronct-dep-assets", Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(tempRoot);
         try
         {
-            var fileName = Path.GetFileName(stem);
-            var uassetTemp = Path.Combine(tempRoot, fileName + ".uasset");
-            File.WriteAllBytes(uassetTemp, uassetBytes);
-
-            string? uexpTemp = null;
-            if (inventory.InternalPaths.Contains(
-                    stem + ".uexp", StringComparer.OrdinalIgnoreCase))
-            {
-                var uexpBytes = ReadBytesSafe(
-                    inventory.PakPath, stem + ".uexp", repakExe, pakFileReader: null);
-                if (uexpBytes is not null)
-                {
-                    uexpTemp = Path.Combine(tempRoot, fileName + ".uexp");
-                    File.WriteAllBytes(uexpTemp, uexpBytes);
-                }
-            }
-
-            return await UAssetCliService.ToJsonAsync(
-                dotnetExe, uassetCliDll, uassetTemp, uexpTemp, engine, cancellationToken);
+            return session.ReadFile(pakPath, internalPath);
         }
-        finally
+        catch
         {
-            try { Directory.Delete(tempRoot, recursive: true); }
-            catch { /* best effort */ }
-        }
-    }
-
-    private static IEnumerable<string> CollectReferences(UAssetJson json)
-    {
-        foreach (var import in json.Imports ?? new List<UAssetImport>())
-        {
-            var name = import.ObjectName;
-            if (!string.IsNullOrEmpty(name) && UePaths.IsGameReference(name))
-            {
-                yield return name;
-            }
-        }
-
-        foreach (var soft in json.SoftPackageReferenceList ?? new List<string>())
-        {
-            if (UePaths.IsGameReference(soft))
-            {
-                yield return soft;
-            }
+            return Array.Empty<byte>();
         }
     }
 }

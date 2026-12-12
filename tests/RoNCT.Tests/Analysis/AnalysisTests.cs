@@ -6,17 +6,6 @@ namespace RoNCT.Tests.Analysis;
 public sealed class AnalysisTests
 {
     [Fact]
-    public void RepakListParser_SplitsAndTrimsLines()
-    {
-        var output = "ReadyOrNot/Content/A.uasset\n\nReadyOrNot\\Content\\B.uexp\n";
-        var files = RepakListParser.Parse(output);
-
-        Assert.Equal(2, files.Count);
-        Assert.Equal("ReadyOrNot/Content/A.uasset", files[0]);
-        Assert.Equal("ReadyOrNot\\Content\\B.uexp", files[1]);
-    }
-
-    [Fact]
     public void Analyze_FindsAssetsSharedAcrossMods_AsOverlaps()
     {
         var contents = new Dictionary<string, IReadOnlyList<string>>

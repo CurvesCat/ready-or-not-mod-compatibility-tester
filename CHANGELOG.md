@@ -2,6 +2,29 @@
 
 All notable changes are documented here.
 
+## [Unreleased]
+
+### Changed
+
+- The solution builds with a plain `dotnet build RoNCT.sln`; `Any CPU` now maps
+  to the app's x64 platform instead of x86
+- CI caches NuGet packages, checks formatting, and uses current action versions
+- Source files normalized to LF line endings and UTF-8 without BOM
+- `System.Drawing.Common` and `Microsoft.Bcl.Memory` updated to 10.0.16
+
+### Fixed
+
+- The mod-folder containment check no longer treats sibling folders (for
+  example `Paks2`) as inside the mod folder
+- The English UI no longer joins group evidence with a full-width semicolon
+- The built-in help no longer claims repak/dotnet/UAssetCLI ship with the
+  release package
+
+### Removed
+
+- Unused configuration fields (`UpdateManifestUrl`, `ExcludeFiles`) and the
+  unused `Analysis.ToolMissing` localization string
+
 ## [1.0.1] - 2026-10-10
 
 ### Fixed

@@ -9,18 +9,19 @@
 ## Build
 
 ```powershell
-dotnet build RoNCT.sln -c Release -p:Platform=x64
+dotnet build RoNCT.sln -c Release
 ```
-
-`Platform=x64` is required: the solution maps `Any CPU` to the app's `x86`
-platform, while the app project infers a `win-x64` runtime identifier from the
-host machine, and the two cannot be combined. Without it the build fails with
-`NETSDK1032`.
 
 ## Run tests
 
 ```powershell
-dotnet test RoNCT.sln -c Release -p:Platform=x64
+dotnet test RoNCT.sln -c Release
+```
+
+## Check formatting
+
+```powershell
+dotnet format RoNCT.sln --verify-no-changes
 ```
 
 ## Publish a portable release

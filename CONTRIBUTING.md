@@ -27,12 +27,12 @@ When reporting a bug, include:
 ```powershell
 git clone https://github.com/CurvesCat/ready-or-not-mod-compatibility-tester.git
 cd ready-or-not-mod-compatibility-tester
-dotnet build RoNCT.sln -c Release -p:Platform=x64
-dotnet test RoNCT.sln -c Release -p:Platform=x64
+dotnet build RoNCT.sln -c Release
+dotnet test RoNCT.sln -c Release
+dotnet format RoNCT.sln --verify-no-changes
 ```
 
-See [BUILD.md](BUILD.md) for the publish command and why `Platform=x64` is
-required.
+See [BUILD.md](BUILD.md) for the publish command.
 
 ## Code style
 

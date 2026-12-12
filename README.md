@@ -1,5 +1,9 @@
 # RoNCT — Ready or Not Mod Compatibility Tester
 
+[![.NET](https://github.com/CurvesCat/ready-or-not-mod-compatibility-tester/actions/workflows/dotnet.yml/badge.svg)](https://github.com/CurvesCat/ready-or-not-mod-compatibility-tester/actions/workflows/dotnet.yml)
+[![Release](https://img.shields.io/github/v/release/CurvesCat/ready-or-not-mod-compatibility-tester)](https://github.com/CurvesCat/ready-or-not-mod-compatibility-tester/releases)
+[![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE)
+
 RoNCT (Ready or Not Mod Compatibility Tester) is a Windows desktop tool that
 tests Ready or Not `.pak` mods for compatibility without manually swapping
 files or reading engine logs.

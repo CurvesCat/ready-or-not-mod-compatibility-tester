@@ -1,14 +1,22 @@
 using System.Collections.ObjectModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using RoNCT.Analysis;
+using Microsoft.UI.Xaml.Media;
 using RoNCT.App.Services;
-using RoNCT.Core.Analysis;
 using RoNCT.Core.Plan;
 using RoNCT.Core.Scan;
 using RoNCT.Core.Selection;
 
 namespace RoNCT.App.Pages;
+
+public enum QueueStatus
+{
+    Queued,
+    Running,
+    Pass,
+    Fail,
+    Skipped,
+}
 
 public sealed partial class TestPage : Page, ILocalizablePage
 {
@@ -26,6 +34,9 @@ public sealed partial class TestPage : Page, ILocalizablePage
     private DeployPlan? _analysisPlan;
     private CancellationTokenSource? _runCts;
     private bool _runActive;
+    private readonly Dictionary<string, GroupOutcome> _outcomesByMod =
+        new(StringComparer.OrdinalIgnoreCase);
+    private string? _lastReportDir;
 
     public TestPage()
     {
@@ -34,7 +45,8 @@ public sealed partial class TestPage : Page, ILocalizablePage
         ReloadSelection();
     }
 
-    public ObservableCollection<ModRow> ModRows { get; } = new();
+    public ObservableCollection<QueueRow> QueueRows { get; } = new();
+    public ObservableCollection<TimelineRow> TimelineRows { get; } = new();
     public ObservableCollection<EdgeRow> EdgeRows { get; } = new();
     public ObservableCollection<UnresolvedRow> UnresolvedRows { get; } = new();
     public ObservableCollection<ErrorRow> ErrorRows { get; } = new();
@@ -47,12 +59,17 @@ public sealed partial class TestPage : Page, ILocalizablePage
     {
         PageTitle.Text = Localizer.T("Nav.Test");
         PageBodyText.Text = Localizer.T("Page.Test.Body");
-        SourceSectionText.Text = Localizer.T("Source.Title");
         BtnPickFolder.Content = Localizer.T("Source.PickFolder");
         BtnPickFiles.Content = Localizer.T("Source.PickFiles");
         BtnAutoDetect.Content = Localizer.T("Source.AutoDetect");
         BtnClear.Content = Localizer.T("Source.Clear");
-        ActionSectionText.Text = Localizer.T("Action.Title");
+        QueueTitle.Text = Localizer.T("Queue.Title");
+        QueueEmptyText.Text = Localizer.T("Queue.Empty");
+        DetailEmpty.Text = Localizer.T("Detail.Empty");
+        TimelineTitle.Text = Localizer.T("Detail.Timeline");
+        TimelineEmpty.Text = Localizer.T("Detail.NoTimeline");
+        BtnRetest.Content = Localizer.T("Detail.Retest");
+        BtnOpenReport.Content = Localizer.T("Detail.OpenReport");
         BtnTest.Content = Localizer.T("Action.Run");
         BtnAnalyze.Content = Localizer.T("Action.Analyze");
         BtnCancel.Content = Localizer.T("Action.Stop");
@@ -78,7 +95,9 @@ public sealed partial class TestPage : Page, ILocalizablePage
         GroupColFilesHeader.Text = Localizer.T("Analysis.ColFiles");
         GroupColEvidenceHeader.Text = Localizer.T("Analysis.ColEvidence");
         RefreshGroupRows();
+        RefreshQueueRows(preserveSelection: true);
         UpdateSelectionStatus();
+        ShowDetail(SelectedRow());
     }
 
     private async void BtnPickFolder_Click(object sender, RoutedEventArgs e)
@@ -190,6 +209,38 @@ public sealed partial class TestPage : Page, ILocalizablePage
         await RunTestAsync(items, prebuiltPlan: null);
     }
 
+    private async void BtnRetest_Click(object sender, RoutedEventArgs e)
+    {
+        if (_runActive)
+        {
+            return;
+        }
+        var row = SelectedRow();
+        if (row is null)
+        {
+            return;
+        }
+        var item = SelectionItems().FirstOrDefault(
+            mod => string.Equals(mod.FilePath, row.FilePath, StringComparison.OrdinalIgnoreCase));
+        if (item is null)
+        {
+            return;
+        }
+
+        await RunTestAsync(new[] { item }, prebuiltPlan: null);
+    }
+
+    private async void BtnOpenReport_Click(object sender, RoutedEventArgs e)
+    {
+        var dir = _lastReportDir;
+        if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir))
+        {
+            return;
+        }
+
+        await Windows.System.Launcher.LaunchFolderPathAsync(dir);
+    }
+
     private async Task RunTestAsync(
         IReadOnlyList<ModItem> items,
         DeployPlan? prebuiltPlan)
@@ -207,6 +258,7 @@ public sealed partial class TestPage : Page, ILocalizablePage
         _runCts = cts;
         var queue = _window?.DispatcherQueue;
         SetRunningUi(true);
+        SetAllStatuses(QueueStatus.Running);
         try
         {
             var token = cts.Token;
@@ -221,8 +273,21 @@ public sealed partial class TestPage : Page, ILocalizablePage
             if (token.IsCancellationRequested)
             {
                 LogText.Text = Localizer.T("Action.Cancelled");
+                SetAllStatuses(QueueStatus.Queued);
                 return;
             }
+
+            _outcomesByMod.Clear();
+            foreach (var outcome in result.Outcomes)
+            {
+                foreach (var mod in outcome.Mods)
+                {
+                    _outcomesByMod[mod] = outcome;
+                }
+            }
+            _lastReportDir = result.CsvReport is null
+                ? null
+                : Path.GetDirectoryName(result.CsvReport);
 
             var total = result.Outcomes.Sum(outcome => outcome.Mods.Count);
             var ok = result.Outcomes
@@ -235,13 +300,22 @@ public sealed partial class TestPage : Page, ILocalizablePage
                 .Where(o => o.Result.Verdict == TestVerdict.Skipped)
                 .Sum(o => o.Mods.Count);
             LogText.Text = string.Format(Localizer.T("Test.DoneSummary"),
-                total, ok, fail, skipped)
-                + "\n"
-                + (result.CsvReport ?? string.Empty);
+                total, ok, fail, skipped);
+
+            RefreshQueueRows(preserveSelection: false);
+            var firstFail = QueueRows.FirstOrDefault(
+                row => row.Status is QueueStatus.Fail or QueueStatus.Skipped)
+                ?? QueueRows.FirstOrDefault();
+            if (firstFail is not null)
+            {
+                QueueList.SelectedItem = firstFail;
+            }
+            ShowDetail(firstFail);
         }
         catch (OperationCanceledException)
         {
             LogText.Text = Localizer.T("Action.Cancelled");
+            SetAllStatuses(QueueStatus.Queued);
         }
         catch (Exception exc)
         {
@@ -393,11 +467,74 @@ public sealed partial class TestPage : Page, ILocalizablePage
         LogText.Text = Localizer.T("Action.Cancelling");
     }
 
+    private void BtnHideAnalysis_Click(object sender, RoutedEventArgs e)
+    {
+        AnalysisPanel.Visibility = Visibility.Collapsed;
+    }
+
+    private void QueueList_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
+        ShowDetail(SelectedRow());
+
+    private QueueRow? SelectedRow() =>
+        QueueList.SelectedItem as QueueRow;
+
+    private void ShowDetail(QueueRow? row)
+    {
+        if (row is null)
+        {
+            DetailPanel.Visibility = Visibility.Collapsed;
+            DetailEmpty.Visibility = Visibility.Visible;
+            return;
+        }
+
+        DetailEmpty.Visibility = Visibility.Collapsed;
+        DetailPanel.Visibility = Visibility.Visible;
+        DetailName.Text = row.FileName;
+
+        TimelineRows.Clear();
+        if (_outcomesByMod.TryGetValue(row.FileName, out var outcome))
+        {
+            DetailVerdict.Text = VerdictText(outcome.Result.Verdict)
+                + (string.IsNullOrEmpty(outcome.Result.Reason)
+                    ? string.Empty
+                    : "  " + outcome.Result.Reason);
+            foreach (var ev in outcome.Events)
+            {
+                TimelineRows.Add(new TimelineRow(FormatOffset(ev.OffsetSeconds), ev.Text));
+            }
+            TimelineEmpty.Visibility = TimelineRows.Count == 0
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+        else
+        {
+            DetailVerdict.Text = row.StatusText;
+            TimelineEmpty.Visibility = Visibility.Visible;
+        }
+    }
+
+    private static string VerdictText(TestVerdict verdict) =>
+        Localizer.T(verdict switch
+        {
+            TestVerdict.Ok => "Verdict.Ok",
+            TestVerdict.Fail => "Verdict.Fail",
+            TestVerdict.Error => "Verdict.Error",
+            TestVerdict.Conflict => "Verdict.Conflict",
+            _ => "Verdict.Skipped",
+        });
+
+    private static string FormatOffset(double seconds)
+    {
+        var whole = (int)Math.Round(seconds);
+        return $"{whole / 60}:{whole % 60:00}";
+    }
+
     private void SetRunningUi(bool running)
     {
         BtnTest.IsEnabled = !running;
         BtnAnalyze.IsEnabled = !running;
         BtnRunGroups.IsEnabled = !running && _analysisPlan is not null;
+        BtnRetest.IsEnabled = !running;
         BtnCancel.Visibility = running
             ? Visibility.Visible
             : Visibility.Collapsed;
@@ -407,21 +544,59 @@ public sealed partial class TestPage : Page, ILocalizablePage
             : Visibility.Collapsed;
     }
 
-    private void BtnHideAnalysis_Click(object sender, RoutedEventArgs e)
+    private void SetAllStatuses(QueueStatus status)
     {
-        AnalysisPanel.Visibility = Visibility.Collapsed;
+        foreach (var row in QueueRows)
+        {
+            row.Status = status;
+        }
+        RefreshQueueRows(preserveSelection: true);
     }
 
     private void ReloadSelection()
     {
-        ModRows.Clear();
-        var items = SelectionItems();
-        foreach (var item in items)
-        {
-            ModRows.Add(new ModRow(item.FilePath, item.FileName, FormatSize(item.SizeBytes)));
-        }
+        RefreshQueueRows(preserveSelection: false);
         UpdateSelectionStatus();
+        ShowDetail(SelectedRow());
     }
+
+    private void RefreshQueueRows(bool preserveSelection)
+    {
+        var selectedPath = SelectedRow()?.FilePath;
+        QueueRows.Clear();
+        foreach (var item in SelectionItems())
+        {
+            var status = QueueStatus.Queued;
+            if (_runActive)
+            {
+                status = QueueStatus.Running;
+            }
+            else if (_outcomesByMod.TryGetValue(item.FileName, out var outcome))
+            {
+                status = StatusFor(outcome.Result.Verdict);
+            }
+            QueueRows.Add(new QueueRow(item.FilePath, item.FileName, FormatSize(item.SizeBytes), status));
+        }
+
+        QueueEmptyText.Visibility = QueueRows.Count == 0
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
+        if (preserveSelection && selectedPath is not null)
+        {
+            QueueList.SelectedItem = QueueRows.FirstOrDefault(
+                row => string.Equals(row.FilePath, selectedPath, StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
+    private static QueueStatus StatusFor(TestVerdict verdict) =>
+        verdict switch
+        {
+            TestVerdict.Ok => QueueStatus.Pass,
+            TestVerdict.Fail or TestVerdict.Error or TestVerdict.Conflict => QueueStatus.Fail,
+            TestVerdict.Skipped => QueueStatus.Skipped,
+            _ => QueueStatus.Queued,
+        };
 
     private IReadOnlyList<ModItem> SelectionItems()
     {
@@ -433,9 +608,9 @@ public sealed partial class TestPage : Page, ILocalizablePage
 
     private void UpdateSelectionStatus()
     {
-        SelectionStatusText.Text = ModRows.Count == 0
+        SelectionStatusText.Text = QueueRows.Count == 0
             ? Localizer.T("Source.None")
-            : string.Format(Localizer.T("Source.Count"), ModRows.Count);
+            : string.Format(Localizer.T("Source.Count"), QueueRows.Count);
     }
 
     /// <summary>
@@ -460,18 +635,52 @@ public sealed partial class TestPage : Page, ILocalizablePage
     }
 }
 
-public sealed class ModRow
+public sealed class QueueRow
 {
-    public ModRow(string filePath, string fileName, string fileSize)
+    public QueueRow(string filePath, string fileName, string fileSize, QueueStatus status)
     {
         FilePath = filePath;
         FileName = fileName;
         FileSize = fileSize;
+        Status = status;
     }
 
     public string FilePath { get; }
     public string FileName { get; }
     public string FileSize { get; }
+
+    public QueueStatus Status { get; set; }
+
+    public string StatusText =>
+        Localizer.T(Status switch
+        {
+            QueueStatus.Running => "Queue.Status.Running",
+            QueueStatus.Pass => "Queue.Status.Pass",
+            QueueStatus.Fail => "Queue.Status.Fail",
+            QueueStatus.Skipped => "Queue.Status.Skipped",
+            _ => "Queue.Status.Queued",
+        });
+
+    public Brush StatusBrush =>
+        Application.Current.Resources[Status switch
+        {
+            QueueStatus.Pass => "SystemFillColorSuccessBrush",
+            QueueStatus.Fail => "SystemFillColorCriticalBrush",
+            QueueStatus.Running => "SystemFillColorAttentionBrush",
+            _ => "SystemFillColorNeutralBrush",
+        }] as Brush ?? new SolidColorBrush(Microsoft.UI.Colors.Gray);
+}
+
+public sealed class TimelineRow
+{
+    public TimelineRow(string offset, string text)
+    {
+        Offset = offset;
+        Text = text;
+    }
+
+    public string Offset { get; }
+    public string Text { get; }
 }
 
 public sealed class EdgeRow

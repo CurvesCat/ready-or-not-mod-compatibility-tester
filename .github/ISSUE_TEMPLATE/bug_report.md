@@ -18,5 +18,4 @@ assignees: ""
 
 **Diagnostics**
 
-Open the Debug page, click Copy diagnostics, and paste the text here. Remove
-your Nexus API key before pasting.
+Open the Debug page, click Copy diagnostics, and paste the text here.

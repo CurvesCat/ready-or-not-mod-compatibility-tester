@@ -29,7 +29,7 @@ public sealed class LocalizationFilesTests
     {
         string[] required =
         {
-            "App.Title", "Nav.Test", "Nav.Nexus", "Nav.Backup",
+            "App.Title", "Nav.Test", "Nav.Backup",
             "Nav.Quarantine", "Nav.Advanced", "Footer.Theme",
             "Footer.Language", "Theme.System", "Theme.Light", "Theme.Dark",
         };

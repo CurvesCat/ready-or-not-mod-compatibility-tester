@@ -40,7 +40,6 @@ public sealed class ConfigStoreTests : IDisposable
         {
             Language = "zh",
             ThemeMode = "dark",
-            NexusApiKey = "test-key",
             ModFolder = @"C:\mods",
             StableSeconds = 41,
         };
@@ -50,7 +49,6 @@ public sealed class ConfigStoreTests : IDisposable
         var loaded = ConfigStore.Load(_dir);
         Assert.Equal("zh", loaded.Language);
         Assert.Equal("dark", loaded.ThemeMode);
-        Assert.Equal("test-key", loaded.NexusApiKey);
         Assert.Equal(@"C:\mods", loaded.ModFolder);
         Assert.Equal(41, loaded.StableSeconds);
     }

@@ -62,11 +62,6 @@
                         <FontIcon Glyph="&#xE80F;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem x:Name="NavNexusItem" Content="Nexus" Tag="nexus">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xE774;" />
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
                 <NavigationViewItem x:Name="NavBackupItem" Content="Backup" Tag="backup">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE8B7;" />

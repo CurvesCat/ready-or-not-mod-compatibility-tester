@@ -4,7 +4,6 @@ public sealed class AppConfig
 {
     public string Language { get; set; } = "en";
     public string ThemeMode { get; set; } = "system";
-    public string NexusApiKey { get; set; } = string.Empty;
 
     // Selection
     public string ModFolder { get; set; } = string.Empty;

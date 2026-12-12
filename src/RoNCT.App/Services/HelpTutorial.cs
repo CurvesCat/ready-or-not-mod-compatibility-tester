@@ -46,8 +46,6 @@ public static class HelpTutorial
         「计时」区可以调整稳定判定、启动超时和主菜单保持秒数。
         点「立即进行启动时长测试」会启动游戏实测一次，
         并把建议的数值自动填回。
-        repak、dotnet、UAssetCLI 的路径在正式发行包中已经带好，
-        通常不需要手动修改。
 
         8. 联系开发者
         邮箱：ronct.dev@icloud.com
@@ -96,8 +94,6 @@ public static class HelpTutorial
         arguments. Under "Timing" you can adjust stable seconds, the startup
         timeout, and the main-menu hold time. Click "Calibrate startup timing now"
         to launch the game once and auto-fill recommended values.
-        The repak, dotnet, and UAssetCLI paths ship with the release package and
-        usually do not need to be changed.
 
         8. Contact
         Email: ronct.dev@icloud.com

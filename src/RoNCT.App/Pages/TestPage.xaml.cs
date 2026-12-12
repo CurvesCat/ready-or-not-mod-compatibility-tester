@@ -362,7 +362,7 @@ public sealed partial class TestPage : Page, ILocalizablePage
                 group.GroupId,
                 LocalizeGroupReason(group.Reason),
                 string.Join(", ", group.Mods),
-                string.Join("；", group.Evidence)));
+                string.Join("; ", group.Evidence)));
         }
     }
 

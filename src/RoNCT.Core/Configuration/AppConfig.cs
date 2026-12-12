@@ -30,7 +30,6 @@ public sealed class AppConfig
     public bool BackupEnabled { get; set; } = true;
     public long BackupMaxFileMb { get; set; } = 1500;
     public long BackupMaxTotalMb { get; set; } = 10000;
-    public List<string> ExcludeFiles { get; set; } = new();
 
     // Analysis tools
     public string RepakExe { get; set; } = string.Empty;
@@ -46,7 +45,4 @@ public sealed class AppConfig
     public string CalibrationExePath { get; set; } = string.Empty;
     public string CalibrationExtraArgs { get; set; } = string.Empty;
     public DateTime CalibrationUtc { get; set; }
-
-    // Updates (endpoint empty until GitHub hosting is available)
-    public string UpdateManifestUrl { get; set; } = string.Empty;
 }

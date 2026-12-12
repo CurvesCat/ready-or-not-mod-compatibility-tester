@@ -42,7 +42,6 @@
   "Action.PipelineSoon": "Running the test pipeline will be added in the next milestone.",
   "Action.PlanSummary": "Planned {0} test group(s) ({1} conflict(s)).",
   "Analysis.None": "Select at least one mod before analyzing.",
-  "Analysis.ToolMissing": "The repak tool was not found. Set its path in Advanced options.",
   "Analysis.Summary": "Scanned {0} asset paths; {1} asset(s) are shared by more than one mod (possible conflicts).",
   "Analysis.RunSummary": "Analyzed {0} mod(s) and {1} asset(s); found {2} cross-mod reference(s), {3} unresolved reference(s), and {4} shared-path conflict(s).",
   "Analysis.Section": "Dependency analysis results",

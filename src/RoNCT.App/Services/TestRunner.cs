@@ -700,7 +700,13 @@ public static class TestRunner
         return candidates.FirstOrDefault(Directory.Exists);
     }
 
-    private static bool IsInside(string filePath, string folder) =>
-        Path.GetFullPath(filePath).StartsWith(
-            Path.GetFullPath(folder), StringComparison.OrdinalIgnoreCase);
+    private static bool IsInside(string filePath, string folder)
+    {
+        var root = Path.GetFullPath(folder);
+        if (!root.EndsWith(Path.DirectorySeparatorChar))
+        {
+            root += Path.DirectorySeparatorChar;
+        }
+        return Path.GetFullPath(filePath).StartsWith(root, StringComparison.OrdinalIgnoreCase);
+    }
 }

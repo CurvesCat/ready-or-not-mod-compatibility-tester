@@ -15,7 +15,7 @@ public sealed class DeploymentPlannerTests
 
         // A depends on C -> grouped together; B is isolated by the conflict.
         var groupWithC = plan.Groups.Single(g => g.Mods.Contains("A.pak"));
-        Assert.True(groupWithC.Mods.Contains("C.pak"));
+        Assert.Contains("C.pak", groupWithC.Mods);
         Assert.Equal("dependency", groupWithC.Reason);
         Assert.Contains("A.pak requires C.pak", groupWithC.Evidence);
 

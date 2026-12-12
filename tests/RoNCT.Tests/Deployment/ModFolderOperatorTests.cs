@@ -50,7 +50,7 @@ public sealed class ModFolderOperatorTests : IDisposable
 
         Assert.Contains("b.pak", restored);
         Assert.True(File.Exists(Path.Combine(_modDir, "b.pak")));
-        Assert.Equal(0, Directory.EnumerateFiles(_sessionRoot).Count());
+        Assert.Empty(Directory.EnumerateFiles(_sessionRoot));
     }
 
     [Fact]

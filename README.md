@@ -21,7 +21,7 @@ Documents folder.
 
 ## System requirements
 
-- Windows 10 or Windows 11 (64-bit)
+- Windows 10 (version 1809 or later) or Windows 11 (64-bit)
 - Ready or Not installed through Steam (default path recommended)
 
 ## Download
@@ -53,8 +53,8 @@ Nexus features require your personal Nexus API key:
 2. Generate and copy the **Personal API Key**.
 3. Paste it into the Nexus page inside RoNCT and click **Save key**.
 
-Your key stays in the local `config.json` next to the executable and is never
-shared with the app's servers.
+Your key is stored in the local `config.json` next to the executable and is
+only sent to the official Nexus Mods API.
 
 ## Building from source
 
@@ -72,7 +72,6 @@ See [ARCHITECTURE.md](ARCHITECTURE.md).
 
 - Developer: CurvesCat
 - Email: ronct.dev@icloud.com
-- Nexus Mods: <https://www.nexusmods.com/readyornot/mods/8927>
 
 When reporting a bug, open the **Debug** page, click **Copy diagnostics**, and
 include the copied text in your message.

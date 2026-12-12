@@ -27,21 +27,19 @@ When reporting a bug, include:
 ```powershell
 git clone https://github.com/CurvesCat/ready-or-not-mod-compatibility-tester.git
 cd ready-or-not-mod-compatibility-tester
-python -m pip install -r requirements.txt
-python run_gui.py
+dotnet build RoNCT.sln -c Release -p:Platform=x64
+dotnet test RoNCT.sln -c Release -p:Platform=x64
 ```
 
-Run a quick syntax check before submitting:
-
-```powershell
-python -m compileall ron_mod_tester run_gui.py
-```
+See [BUILD.md](BUILD.md) for the publish command and why `Platform=x64` is
+required.
 
 ## Code style
 
-- Python 3.10+ with type hints on public functions.
-- Keep the GUI strings localized through `ron_mod_tester/i18n.py`; add both
-  Chinese and English entries when introducing UI text.
+- C# on .NET 10 with nullable reference types and implicit usings enabled.
+- Keep the UI strings localized through
+  `src/RoNCT.App/Assets/Localization/en.json` and `zh.json`; add the same key to
+  both files when introducing UI text (a test enforces matching key sets).
 - Do not log or print API keys or other secrets.
 - Keep generated files inside the software directory (cache, reports, backups,
   quarantine, logs).
@@ -52,8 +50,8 @@ python -m compileall ron_mod_tester run_gui.py
 
 1. Fork the repository and create a feature branch.
 2. Make focused commits.
-3. Run the compile check and the GUI once locally.
-4. Open a pull request using the template.
+3. Run the build and the tests locally, and try the app once.
+4. Open a pull request describing what changed and why.
 
 By submitting a pull request, you agree that your contribution may be used
 under the repository's [license](LICENSE).

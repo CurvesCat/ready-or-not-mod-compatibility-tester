@@ -22,7 +22,7 @@ jobs:
         run: dotnet restore RoNCT.sln
 
       - name: Build
-        run: dotnet build RoNCT.sln -c Release --no-restore
+        run: dotnet build RoNCT.sln -c Release -p:Platform=x64 --no-restore
 
       - name: Test
-        run: dotnet test RoNCT.sln -c Release --no-build
+        run: dotnet test RoNCT.sln -c Release -p:Platform=x64 --no-build

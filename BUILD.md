@@ -9,13 +9,18 @@
 ## Build
 
 ```powershell
-dotnet build RoNCT.sln -c Release
+dotnet build RoNCT.sln -c Release -p:Platform=x64
 ```
+
+`Platform=x64` is required: the solution maps `Any CPU` to the app's `x86`
+platform, while the app project infers a `win-x64` runtime identifier from the
+host machine, and the two cannot be combined. Without it the build fails with
+`NETSDK1032`.
 
 ## Run tests
 
 ```powershell
-dotnet test RoNCT.sln -c Release
+dotnet test RoNCT.sln -c Release -p:Platform=x64
 ```
 
 ## Publish a portable release
@@ -38,9 +43,10 @@ Assets\
 ... (self-contained runtime and WinUI files)
 ```
 
-Packaging copies the published output plus `README.md`, `LICENSE`, and
+The release ZIP contains the published output plus `README.md`, `LICENSE`, and
 `THIRD_PARTY_NOTICES.txt`. No source tree, user configuration, backups, logs,
-or reports are included.
+or reports are included. The ZIP is assembled by hand; the repository has no
+packaging script.
 
-Runtime folders (`logs`, `reports`, `backup`, `quarantine`, `cache`) and
-`config.json` are created next to the executable on first use.
+Runtime folders (`logs`, `reports`, `backup`, `quarantine`, `cache`,
+`sessions`) and `config.json` are created next to the executable on first use.

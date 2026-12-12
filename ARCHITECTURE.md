@@ -5,7 +5,8 @@ RoNCT is a C# / WinUI 3 desktop application organized into:
 - `src/RoNCT.App` — WinUI shell, pages, and Windows/game integration services
 - `src/RoNCT.Core` — configuration, planning, backup, and pure logic
 - `src/RoNCT.Analysis` — in-process Unreal Engine pak and asset analysis
-- `tests/RoNCT.Tests` — automated tests for planning and configuration logic
+- `tests/RoNCT.Tests` — automated tests for analysis, planning, deployment,
+  configuration, reporting, and localization
 
 ## Key flows
 
@@ -21,4 +22,7 @@ RoNCT is a C# / WinUI 3 desktop application organized into:
 All user data is stored next to the executable and never written to the user's
 Documents or AppData by default.
 
-See `docs/ARCHITECTURE-v1.md` for the detailed design history.
+See `docs/ARCHITECTURE-v1.md` for the original rewrite plan. It is kept as
+history and no longer matches the code: the planned `src/RoNCT.Services`
+project, `packaging/` folder, Inno Setup installer, and built-in updater were
+never built.

@@ -1,5 +1,10 @@
 # RoNCT (C#) v1 Architecture — Complete Rewrite That Outperforms Python
 
+> Historical plan from 2026-09-07. It does not describe the shipped code: the
+> `src/RoNCT.Services` project, `packaging/` folder, Inno Setup installer, and
+> built-in updater below were never built. See `ARCHITECTURE.md` in the repo
+> root for the current layout.
+
 - Status: Accepted plan; implementation proceeds milestone by milestone.
 - Date: 2026-09-07
 - Goal: A Windows C#/WinUI 3 app that is a **superset** of the Python v0.4.2/0.5

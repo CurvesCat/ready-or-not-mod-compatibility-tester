@@ -184,13 +184,13 @@ public sealed class GameSession
             var now = DateTime.UtcNow;
             var windows = GameProcessService.FindGameMainWindows(pids);
 
-                if (windows.Count > 0 && windowAt is null)
-                {
-                    windowAt = now;
-                    stableDeadline = now.AddSeconds(_stableSeconds);
-                    mainHwnd = windows[0].Hwnd;
-                    GameMenuOcrDetector.WarmUp(mainHwnd);
-                    _emitLog("  Game main window appeared, observing...");
+            if (windows.Count > 0 && windowAt is null)
+            {
+                windowAt = now;
+                stableDeadline = now.AddSeconds(_stableSeconds);
+                mainHwnd = windows[0].Hwnd;
+                GameMenuOcrDetector.WarmUp(mainHwnd);
+                _emitLog("  Game main window appeared, observing...");
             }
 
             if (windowAt is not null && windows.Count > 0 &&

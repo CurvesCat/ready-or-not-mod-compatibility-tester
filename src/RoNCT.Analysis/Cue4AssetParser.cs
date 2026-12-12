@@ -18,9 +18,9 @@ public sealed class Cue4AssetParser : IAssetParser
         using var archive = new FByteArchive("asset.uasset", uasset, Versions);
         var package = new Package(
             archive,
-            (FArchive?) null,
-            (FArchive?) null,
-            (FArchive?) null,
+            (FArchive?)null,
+            (FArchive?)null,
+            (FArchive?)null,
             Provider,
             useLazySerialization: true);
 

@@ -32,10 +32,5 @@ updates/
 *.msix
 *.msixbundle
 
-# Python legacy remnants (never tracked here)
-__pycache__/
-*.pyc
-
-
 # Superpowers SDD scratch (plan artifacts)
 .superpowers/

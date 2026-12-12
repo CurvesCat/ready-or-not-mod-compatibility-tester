@@ -5,8 +5,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="CUE4Parse" Version="1.2.2.202609" />
+    <PackageReference Include="CUE4Parse" Version="1.2.2.202612" />
     <!-- Direct pin clears CVE-2026-26127 in the transitive 9.0.0 package. -->
-    <PackageReference Include="Microsoft.Bcl.Memory" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Bcl.Memory" Version="11.0.0" />
   </ItemGroup>
 </Project>

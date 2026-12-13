@@ -9,7 +9,7 @@ namespace RoNCT.Analysis;
 
 /// <summary>
 /// Reads the reference set of a cooked .uasset with CUE4Parse, in-process.
-/// Only the linkers are parsed (lazy serialization): exports are never
+/// Only the linkers are parsed (lazy serialisation): exports are never
 /// objectified, so a parse costs one header read rather than a full asset
 /// load and needs no game type mappings.
 /// </summary>
@@ -68,9 +68,9 @@ public sealed class Cue4AssetParser : IAssetParser
 
     private static DefaultFileProvider CreateProvider()
     {
-        // The directory is never initialized. CUE4Parse only needs a
+        // The directory is never initialised. CUE4Parse only needs a
         // non-null IFileProvider with mappings for the cooked-package
-        // CanDeserialize check; exports stay lazy and are never serialized.
+        // CanDeserialize check; exports stay lazy and are never serialised.
         var provider = new DefaultFileProvider(
             Path.GetTempPath(), SearchOption.TopDirectoryOnly, Versions);
         provider.MappingsContainer = new EmptyMappingsProvider();

@@ -1,7 +1,7 @@
 namespace RoNCT.Core.Analysis;
 
 /// <summary>
-/// Normalizes cooked-asset paths between the two forms they appear in:
+/// Normalises cooked-asset paths between the two forms they appear in:
 /// pak-internal mount paths (e.g. "ReadyOrNot/Content/Mods/X/Y.uasset" or
 /// "ReadyOrNot/Plugins/Foo/Content/Bar.uasset") and object references inside
 /// .uasset imports (e.g. "/Game/Mods/X/Y" or "/Foo/Bar"). Provider keys and

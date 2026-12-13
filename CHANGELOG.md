@@ -14,7 +14,7 @@ Logic-audit remediation release; no new user-facing features.
   plan warnings
 - Dependency extraction now works on real cooked assets: imports are read from
   UE5 package-import entries (mount-qualified paths) instead of bare object
-  names, and plugin content paths are normalized symmetrically with reference
+  names, and plugin content paths are normalised symmetrically with reference
   paths. Verified read-only against a local install: zero usable references
   before, thousands of edges after
 - The asset-analysis limit behaves identically for "Analyze dependencies" and
@@ -64,7 +64,7 @@ Logic-audit remediation release; no new user-facing features.
 - Unused config field `Workers` and its Advanced-page input box
 - Orphaned methods `IsSteamRunning`, `SetAlwaysOnTop`, and their
   associated `using` statements
-- Six localization keys referenced by no call-site in either language
+- Six localisation keys referenced by no call-site in either language
 
 ## [1.0.2] - 2026-12-12
 
@@ -82,7 +82,7 @@ Logic-audit remediation release; no new user-facing features.
 - CI caches NuGet packages, checks formatting, and uses current action versions
 - Dependencies updated: Windows App SDK 2.7.2, CUE4Parse 1.2.2.202612,
   System.Drawing.Common 11.0.1, Microsoft.Bcl.Memory 11.0.1, and test tooling
-- Source files normalized to LF line endings and UTF-8 without BOM
+- Source files normalised to LF line endings and UTF-8 without BOM
 
 ### Fixed
 
@@ -95,13 +95,13 @@ Logic-audit remediation release; no new user-facing features.
 ### Removed
 
 - The Nexus Mods integration: identification page, API client, requirement
-  checks, the `NexusApiKey` setting and its localization strings. Nexus
+  checks, the `NexusApiKey` setting and its localisation strings. Nexus
   forbids personal API keys inside third-party apps, so shipping it put users'
   accounts at risk
 - Dead Advanced settings (repak/dotnet/UAssetCLI paths, engine version, test
   source, warm-up launch) and the unreachable repak/UAssetCLI fallback code
 - Unused configuration fields (`UpdateManifestUrl`, `ExcludeFiles`) and unused
-  localization strings
+  localisation strings
 
 ### Security
 

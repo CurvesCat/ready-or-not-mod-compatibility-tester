@@ -182,10 +182,10 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Caption buttons live outside the XAML tree, so their colors are set
+    /// Caption buttons live outside the XAML tree, so their colours are set
     /// from the resolved theme. ActualTheme is only reliable after the frame
     /// applied the requested theme; ActualThemeChanged covers the deferred
-    /// case so the buttons cannot keep stale colors.
+    /// case so the buttons cannot keep stale colours.
     /// </summary>
     private void ApplyCaptionButtonColors()
     {

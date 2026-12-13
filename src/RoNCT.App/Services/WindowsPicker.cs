@@ -1,7 +1,7 @@
 namespace RoNCT.App.Services;
 
 /// <summary>
-/// Windows-native folder / file pickers, initialized on the owning window so
+/// Windows-native folder / file pickers, initialised on the owning window so
 /// they appear as a proper modal dialog for a WinUI 3 desktop app. Picker
 /// dialogs can optionally be opened at a real start directory instead of the
 /// generic Documents location that the Windows.Storage.Pickers projection uses.

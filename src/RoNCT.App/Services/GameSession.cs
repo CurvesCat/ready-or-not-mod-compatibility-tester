@@ -136,10 +136,10 @@ public sealed class GameSession
         }
         catch (Exception exc)
         {
-            var pids = GameProcessService.FindGameProcessIds(_exePath);
-            if (pids.Count > 0)
+            if (_entryProcess is not null)
             {
-                GameProcessService.GracefulClose(pids, 6);
+                GameProcessService.GracefulClose(
+                    ProcessTree.LiveDescendantsAndSelf(_entryProcess.Id), 6);
             }
             return new SessionResult(
                 TestVerdict.Error, $"Session failed: {exc.Message}",
@@ -180,7 +180,7 @@ public sealed class GameSession
 
         while (!_cancel.IsCancellationRequested)
         {
-            var pids = GameProcessService.FindGameProcessIds(_exePath);
+            var pids = ProcessTree.LiveDescendantsAndSelf(process.Id);
             var alive = pids.Count > 0;
             var now = DateTime.UtcNow;
             var windows = GameProcessService.FindGameMainWindows(pids);
@@ -346,10 +346,12 @@ public sealed class GameSession
         IReadOnlyList<string>? crashDirs = null,
         bool menuReached = false)
     {
-        var pids = GameProcessService.FindGameProcessIds(_exePath);
-        if (pids.Count > 0)
+        var ownPids = _entryProcess is null
+            ? Array.Empty<int>()
+            : ProcessTree.LiveDescendantsAndSelf(_entryProcess.Id);
+        if (ownPids.Count > 0)
         {
-            GameProcessService.GracefulClose(pids);
+            GameProcessService.GracefulClose(ownPids);
         }
         try
         {

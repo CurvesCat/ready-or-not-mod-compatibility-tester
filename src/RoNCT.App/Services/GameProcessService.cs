@@ -155,8 +155,15 @@ public static class GameProcessService
 
         foreach (var pid in pids)
         {
-            try { Process.GetProcessById(pid).Kill(); }
-            catch { /* already gone */ }
+            try
+            {
+                using var process = Process.GetProcessById(pid);
+                process.Kill();
+            }
+            catch
+            {
+                // already gone
+            }
         }
     }
 

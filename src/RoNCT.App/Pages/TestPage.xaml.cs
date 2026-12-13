@@ -4,7 +4,6 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using RoNCT.App.Services;
 using RoNCT.Core.Plan;
-using RoNCT.Core.Scan;
 using RoNCT.Core.Selection;
 
 namespace RoNCT.App.Pages;

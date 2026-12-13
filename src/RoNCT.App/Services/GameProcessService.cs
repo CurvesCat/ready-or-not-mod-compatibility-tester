@@ -179,15 +179,7 @@ public static class GameProcessService
         return result;
     }
 
-    public static bool IsSteamRunning()
-    {
-        foreach (var process in Process.GetProcessesByName("steam"))
-        {
-            process.Dispose();
-            return true;
-        }
-        return false;
-    }
+
 
     public static double? SampleTotalCpuMs(Process process)
     {

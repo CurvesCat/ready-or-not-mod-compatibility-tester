@@ -34,7 +34,8 @@ public static class ProviderMap
         string currentMod)
     {
         var trimmed = reference.Trim();
-        if (!trimmed.StartsWith("/Game", StringComparison.Ordinal))
+        if (!trimmed.StartsWith("/Game", StringComparison.Ordinal) &&
+            !trimmed.StartsWith("/ReadyOrNot", StringComparison.Ordinal))
         {
             return (null, string.Empty);
         }

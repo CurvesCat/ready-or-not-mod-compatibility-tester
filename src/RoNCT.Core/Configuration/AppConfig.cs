@@ -30,7 +30,6 @@ public sealed class AppConfig
 
     // Analysis
     public int AssetLimit { get; set; } = 100;
-    public int Workers { get; set; } = 4;
     public bool AnalyzeDeps { get; set; } = true;
 
     // Calibration cache: remember which exe/args were last calibrated so the

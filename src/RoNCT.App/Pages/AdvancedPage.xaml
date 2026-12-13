@@ -46,7 +46,6 @@
 
             <TextBlock x:Name="ToolsSectionText" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,8,0,0" />
             <TextBox x:Name="AssetLimitBox" />
-            <TextBox x:Name="WorkersBox" />
             <CheckBox x:Name="AnalyzeDepsBox" />
 
             <TextBlock x:Name="BackupSectionText" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,8,0,0" />

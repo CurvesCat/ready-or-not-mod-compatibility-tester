@@ -44,7 +44,6 @@ public sealed partial class AdvancedPage : Page, ILocalizablePage
         StartupBox.Header = Localizer.T("Settings.StartupTimeout");
         MenuHoldBox.Header = Localizer.T("Settings.MenuHoldSeconds");
         AssetLimitBox.Header = Localizer.T("Settings.AssetLimit");
-        WorkersBox.Header = Localizer.T("Settings.Workers");
         AnalyzeDepsBox.Content = Localizer.T("Settings.AnalyzeDeps");
         BackupEnabledBox.Content = Localizer.T("Settings.BackupEnabled");
         BackupMaxFileBox.Header = Localizer.T("Settings.BackupMaxFile");
@@ -81,7 +80,6 @@ public sealed partial class AdvancedPage : Page, ILocalizablePage
         StartupBox.Text = cfg.StartupTimeoutSeconds.ToString();
         MenuHoldBox.Text = cfg.MenuHoldSeconds.ToString();
         AssetLimitBox.Text = cfg.AssetLimit.ToString();
-        WorkersBox.Text = cfg.Workers.ToString();
         AnalyzeDepsBox.IsChecked = cfg.AnalyzeDeps;
         BackupEnabledBox.IsChecked = cfg.BackupEnabled;
         BackupMaxFileBox.Text = cfg.BackupMaxFileMb.ToString();
@@ -117,7 +115,6 @@ public sealed partial class AdvancedPage : Page, ILocalizablePage
         if (double.TryParse(StartupBox.Text, out var v2)) cfg.StartupTimeoutSeconds = v2;
         if (double.TryParse(MenuHoldBox.Text, out var v3)) cfg.MenuHoldSeconds = v3;
         if (int.TryParse(AssetLimitBox.Text, out var v4)) cfg.AssetLimit = v4;
-        if (int.TryParse(WorkersBox.Text, out var v5)) cfg.Workers = v5;
         cfg.AnalyzeDeps = AnalyzeDepsBox.IsChecked == true;
         cfg.BackupEnabled = BackupEnabledBox.IsChecked == true;
         if (long.TryParse(BackupMaxFileBox.Text, out var v6)) cfg.BackupMaxFileMb = v6;

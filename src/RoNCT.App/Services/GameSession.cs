@@ -75,6 +75,7 @@ public sealed class GameSession
     private readonly CancellationToken _cancel;
     private readonly List<string> _deployed = new();
     private System.Diagnostics.Process? _entryProcess;
+    private bool _logUtf16;
 
     public GameSession(
         string exePath,
@@ -419,7 +420,7 @@ public sealed class GameSession
         _deployed.Clear();
     }
 
-    private static (int NewOffset, List<string> Tail, string? Fatal, bool Menu) ScanLog(
+    private (int NewOffset, List<string> Tail, string? Fatal, bool Menu) ScanLog(
         string logPath,
         int offset,
         List<string> tail)
@@ -432,19 +433,23 @@ public sealed class GameSession
         byte[] data;
         try
         {
-            data = File.ReadAllBytes(logPath);
+            using var fs = new FileStream(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            if (fs.Length <= offset)
+            {
+                return (offset, tail, null, false);
+            }
+            fs.Seek(offset, SeekOrigin.Begin);
+            var remaining = (int)(fs.Length - offset);
+            data = new byte[remaining];
+            fs.ReadExactly(data, 0, remaining);
         }
         catch
         {
             return (offset, tail, null, false);
         }
-        if (data.Length <= offset)
-        {
-            return (offset, tail, null, false);
-        }
 
-        var text = DecodeLog(data[offset..]);
-        var newOffset = data.Length;
+        var text = DecodeChunk(data, offset);
+        var newOffset = offset + data.Length;
         var lines = text.Split('\n').Select(line => line.TrimEnd('\r')).ToList();
         tail = tail.Concat(lines).TakeLast(25).ToList();
         var lowered = text.ToLowerInvariant();
@@ -466,15 +471,18 @@ public sealed class GameSession
         return (newOffset, tail, fatal, menu);
     }
 
-    private static string DecodeLog(byte[] data)
+    private string DecodeChunk(byte[] data, int fileOffset)
     {
-        if (data.Length >= 2 &&
+        if (fileOffset == 0 && data.Length >= 2 &&
             ((data[0] == 0xFF && data[1] == 0xFE) ||
              (data[0] == 0xFE && data[1] == 0xFF)))
         {
-            return Encoding.Unicode.GetString(data);
+            _logUtf16 = true;
+            return Encoding.Unicode.GetString(data, 2, data.Length - 2);
         }
-        return Encoding.UTF8.GetString(data);
+        return _logUtf16
+            ? Encoding.Unicode.GetString(data)
+            : Encoding.UTF8.GetString(data);
     }
 
 }

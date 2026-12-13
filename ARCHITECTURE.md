@@ -1,12 +1,12 @@
 # Architecture
 
-RoNCT is a C# / WinUI 3 desktop application organized into:
+RoNCT is a C# / WinUI 3 desktop application organised into:
 
 - `src/RoNCT.App` — WinUI shell, pages, and Windows/game integration services
 - `src/RoNCT.Core` — configuration, planning, backup, and pure logic
 - `src/RoNCT.Analysis` — in-process Unreal Engine pak and asset analysis
 - `tests/RoNCT.Tests` — automated tests for analysis, planning, deployment,
-  configuration, reporting, and localization
+  configuration, reporting, and localisation
 
 ## Key flows
 

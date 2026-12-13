@@ -273,8 +273,8 @@ About · open report folder · run log
   XAML resource dictionaries.
 - Language switch applies instantly through a localization service that
   refreshes bound strings and view-model text without restart.
-- Fonts: Windows default font stack only (Segoe UI Variable / 微软雅黑); no
-  bundled fonts.
+- Fonts: Windows default font stack only (Segoe UI Variable / Microsoft YaHei);
+  no bundled fonts.
 - Results render as per-item cards with clear usable/unusable/error colors.
 
 ## 9. Nexus integration behavior

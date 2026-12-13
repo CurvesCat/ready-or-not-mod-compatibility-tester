@@ -3,6 +3,11 @@ using CUE4Parse.UE4.Versions;
 
 namespace RoNCT.Analysis;
 
+/// <summary>
+/// One-shot pak listing: mounts, lists, and disposes. Tests and one-off
+/// probes use this; bulk scans should reuse a <see cref="Cue4AnalysisSession"/>
+/// so each pak index is read once.
+/// </summary>
 public sealed class Cue4PakInspector : IPakInspector
 {
     private static readonly VersionContainer Versions = new(EGame.GAME_UE5_4);
@@ -17,6 +22,7 @@ public sealed class Cue4PakInspector : IPakInspector
     }
 }
 
+/// <summary>One-shot file reader; see <see cref="Cue4PakInspector"/> for the reuse caveat.</summary>
 public sealed class Cue4PakReader : IPakFileReader
 {
     private static readonly VersionContainer Versions = new(EGame.GAME_UE5_4);

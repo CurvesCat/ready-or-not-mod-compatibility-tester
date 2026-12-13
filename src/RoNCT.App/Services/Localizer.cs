@@ -16,8 +16,6 @@ public static class Localizer
     private static Dictionary<string, string>? _english;
     private static Dictionary<string, string>? _chinese;
 
-    public static event EventHandler? LanguageChanged;
-
     public static string T(string key)
     {
         EnsureLoaded();
@@ -42,7 +40,6 @@ public static class Localizer
         }
 
         CurrentLanguage = normalized;
-        LanguageChanged?.Invoke(null, EventArgs.Empty);
     }
 
     private static void EnsureLoaded()

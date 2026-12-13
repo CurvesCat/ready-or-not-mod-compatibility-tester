@@ -52,4 +52,21 @@ public sealed class ConfigStoreTests : IDisposable
         Assert.Equal(@"C:\mods", loaded.ModFolder);
         Assert.Equal(41, loaded.StableSeconds);
     }
+
+    [Fact]
+    public void Clone_CopiesValuesAndDetachesList()
+    {
+        var original = new AppConfig { StableSeconds = 35, AutoCalibrate = true };
+        original.SelectedPakFiles.Add(@"C:\mods\a.pak");
+
+        var clone = original.Clone();
+        clone.StableSeconds = 25;
+        clone.AutoCalibrate = false;
+        clone.SelectedPakFiles.Add(@"C:\mods\b.pak");
+
+        Assert.Equal(35, original.StableSeconds);
+        Assert.True(original.AutoCalibrate);
+        Assert.Single(original.SelectedPakFiles);
+        Assert.Equal(2, clone.SelectedPakFiles.Count);
+    }
 }

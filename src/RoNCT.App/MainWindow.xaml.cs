@@ -28,6 +28,7 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
         Closed += (_, _) => AppLog.Log("GUI closed");
+        RootGrid.ActualThemeChanged += (_, _) => ApplyCaptionButtonColors();
 
         FooterPanel.Visibility = NavView.IsPaneOpen ? Visibility.Visible : Visibility.Collapsed;
 
@@ -177,7 +178,17 @@ public sealed partial class MainWindow : Window
         RootGrid.RequestedTheme = elementTheme;
         NavView.RequestedTheme = elementTheme;
         AppTitleBar.RequestedTheme = elementTheme;
+        ApplyCaptionButtonColors();
+    }
 
+    /// <summary>
+    /// Caption buttons live outside the XAML tree, so their colors are set
+    /// from the resolved theme. ActualTheme is only reliable after the frame
+    /// applied the requested theme; ActualThemeChanged covers the deferred
+    /// case so the buttons cannot keep stale colors.
+    /// </summary>
+    private void ApplyCaptionButtonColors()
+    {
         var isDark = RootGrid.ActualTheme == ElementTheme.Dark;
         var captionForeground = isDark ? Microsoft.UI.Colors.White : Microsoft.UI.Colors.Black;
         AppWindow.TitleBar.ButtonForegroundColor = captionForeground;

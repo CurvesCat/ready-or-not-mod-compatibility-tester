@@ -8,7 +8,14 @@ public static class ReportWriter
     public static string ReportPath(string baseDir, string prefix, string extension)
     {
         Directory.CreateDirectory(baseDir);
-        return Path.Combine(baseDir, $"{prefix}_{DateTime.Now:yyyyMMdd-HHmmss}.{extension}");
+        var path = Path.Combine(baseDir, $"{prefix}_{DateTime.Now:yyyyMMdd-HHmmss}.{extension}");
+        // Two runs inside the same second must not overwrite each other.
+        for (var suffix = 2; File.Exists(path); suffix++)
+        {
+            path = Path.Combine(
+                baseDir, $"{prefix}_{DateTime.Now:yyyyMMdd-HHmmss}-{suffix}.{extension}");
+        }
+        return path;
     }
 
     public static string WriteJson<T>(string baseDir, string prefix, T data)

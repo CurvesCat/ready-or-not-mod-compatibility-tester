@@ -34,6 +34,26 @@ public sealed class BackupServiceTests : IDisposable
     }
 
     [Fact]
+    public void VerifyDirState_DetectsSameSizeRewrite_ViaMtime()
+    {
+        var modDir = Path.Combine(_root, "mods2");
+        Directory.CreateDirectory(modDir);
+        var file = Path.Combine(modDir, "a.pak");
+        File.WriteAllText(file, "123");
+        var before = BackupService.SnapshotModDir(modDir);
+
+        // Same length, different content and a later timestamp.
+        File.WriteAllText(file, "456");
+        File.SetLastWriteTimeUtc(file, new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc));
+        var after = BackupService.SnapshotModDir(modDir);
+
+        var diffs = BackupService.VerifyDirState(modDir, before);
+        Assert.Contains("modified: a.pak", diffs);
+        Assert.DoesNotContain("size-changed: a.pak", diffs);
+        Assert.NotEqual(before["a.pak"].Mtime, after["a.pak"].Mtime);
+    }
+
+    [Fact]
     public void CreateBackup_CopiesOnlyModPaks_AndRecordsSystemPaks()
     {
         var modDir = Path.Combine(_root, "mods");

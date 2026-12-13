@@ -86,6 +86,7 @@
   "Quarantine.DeleteNow": "Delete",
   "Common.Close": "Close",
   "Dialog.Cancel": "Cancel",
+  "Common.Busy": "A test run is in progress. Wait for it to finish first.",
   "Quarantine.Path": "Quarantine folder:",
   "Quarantine.Deleted": "Deleted {0} item(s).",
   "Quarantine.NoneSelected": "Select at least one file to delete first.",

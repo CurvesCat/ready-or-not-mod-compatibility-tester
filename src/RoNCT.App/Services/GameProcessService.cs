@@ -70,7 +70,7 @@ public static class GameProcessService
         }
         if (!string.IsNullOrWhiteSpace(extraArgs))
         {
-            foreach (var arg in extraArgs.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            foreach (var arg in RoNCT.Core.Configuration.ArgumentTokenizer.Tokenize(extraArgs))
             {
                 startInfo.ArgumentList.Add(arg);
             }

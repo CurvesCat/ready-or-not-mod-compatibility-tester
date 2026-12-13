@@ -26,7 +26,7 @@ public sealed class CpuIdleMonitor
     public bool MenuConfirmed { get; private set; }
 
     /// <summary>
-    /// Feed one CPU sample (percent of one core, wall-normalized). A single
+    /// Feed one CPU sample (percent of one core, wall-normalised). A single
     /// busy sample resets the streak; confirmation is sticky so a busy main
     /// menu screen cannot undo it later.
     /// </summary>

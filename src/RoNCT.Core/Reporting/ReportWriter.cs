@@ -25,7 +25,7 @@ public static class ReportWriter
         return path;
     }
 
-    /// <summary>Serializes the payload as indented JSON to a fresh timestamped file.</summary>
+    /// <summary>Serialises the payload as indented JSON to a fresh timestamped file.</summary>
     public static string WriteJson<T>(string baseDir, string prefix, T data)
     {
         var path = ReportPath(baseDir, prefix, "json");

@@ -104,8 +104,8 @@ public static class TestRunner
     /// for the whole run.
     /// </summary>
     /// <param name="prebuiltPlan">
-    /// Plan carried over from an analyze-only pass so the user tests exactly
-    /// what they reviewed; null re-plans (and may re-analyze) from scratch.
+    /// Plan carried over from an analyse-only pass so the user tests exactly
+    /// what they reviewed; null re-plans (and may re-analyse) from scratch.
     /// </param>
     public static async Task<TestRunResult> RunAsync(
         AppConfig config,

@@ -119,7 +119,7 @@ public static class GameProcessService
     }
 
     /// <summary>
-    /// Posts a synthetic center click; the game ignores keyboard-only focus,
+    /// Posts a synthetic centre click; the game ignores keyboard-only focus,
     /// and this dismisses intro/splash overlays so the menu becomes reachable.
     /// </summary>
     public static void ClickWindow(nint hwnd)

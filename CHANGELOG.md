@@ -2,6 +2,27 @@
 
 All notable changes are documented here.
 
+## [1.0.3] - 2026-12-13
+
+### Fixed
+
+- Game-log and calibration log monitoring now uses incremental FileStream
+  reads instead of re-reading the entire file every 250 ms; encoding
+  (UTF-8 / UTF-16LE) is detected once and remembered across chunks
+- ProviderMap now matches asset references with the `/ReadyOrNot` mount
+  prefix, not only `/Game`, so cross-mod dependencies using engine-internal
+  paths are detected
+
+### Removed
+
+- Dead code: DependencyAnalyzer, TestPlanner, ConflictScanner classes
+  (superseded by StaticConflictAnalyzer, DeploymentPlanner, and
+  DependencyScanner respectively)
+- Unused config field `Workers` and its Advanced-page input box
+- Orphaned methods `IsSteamRunning`, `SetAlwaysOnTop`, and their
+  associated `using` statements
+- Six localization keys referenced by no call-site in either language
+
 ## [1.0.2] - 2026-12-12
 
 ### Added

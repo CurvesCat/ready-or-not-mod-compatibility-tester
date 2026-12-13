@@ -10,7 +10,7 @@ Questions or maintainer contact:
 
 - Check the [README](README.md) and [CHANGELOG](CHANGELOG.md) first.
 - Search existing issues to avoid duplicates.
-- For behavior changes or larger UI redesigns, open an issue to discuss the
+- For behaviour changes or larger UI redesigns, open an issue to discuss the
   approach before writing code.
 
 ## Bug reports and feature requests
@@ -19,7 +19,7 @@ When reporting a bug, include:
 
 1. Windows version and RoNCT version.
 2. Steps to reproduce.
-3. Expected vs. actual behavior.
+3. Expected vs. actual behaviour.
 4. Relevant parts of `debug.log` (never paste your Nexus API key).
 
 ## Development setup
@@ -54,4 +54,4 @@ See [BUILD.md](BUILD.md) for the publish command.
 4. Open a pull request describing what changed and why.
 
 By submitting a pull request, you agree that your contribution may be used
-under the repository's [license](LICENSE).
+under the repository's [licence](LICENSE).

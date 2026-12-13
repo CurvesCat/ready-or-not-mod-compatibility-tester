@@ -12,9 +12,9 @@ assignees: ""
 
 **Steps to reproduce**
 
-**Expected behavior**
+**Expected behaviour**
 
-**Actual behavior**
+**Actual behaviour**
 
 **Diagnostics**
 

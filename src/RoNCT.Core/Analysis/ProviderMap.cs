@@ -1,7 +1,18 @@
 namespace RoNCT.Core.Analysis;
 
+/// <summary>
+/// Maps every mount-qualified asset path to the mods whose paks provide it.
+/// This is the lookup used to turn an asset reference found inside one mod's
+/// package into a cross-mod dependency edge.
+/// </summary>
 public static class ProviderMap
 {
+    /// <summary>
+    /// Builds the provider table from scanned pak inventories. Keys are
+    /// normalized through <see cref="UePaths.ToGamePath"/> so they share the
+    /// reference form; a path provided by several mods lists all providers,
+    /// first scan order wins.
+    /// </summary>
     public static IReadOnlyDictionary<string, IReadOnlyList<string>> Build(
         IEnumerable<PakInventory> inventories)
     {
@@ -28,6 +39,15 @@ public static class ProviderMap
             StringComparer.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// Resolves one asset reference to the mod (other than the asker itself)
+    /// that provides it. Handles the two cooked-reference shapes: a bare
+    /// package path and a package path with an object suffix
+    /// (<c>Path.Object</c> / <c>Path:Object</c> / blueprint class
+    /// <c>Path_C</c>). Returns confidence "high" for an exact package match,
+    /// "medium" for a suffix-resolved match, and null when no scanned mod
+    /// provides the path (engine content, base game, or a missing mod).
+    /// </summary>
     public static (string? ModName, string Confidence) MatchReference(
         string reference,
         IReadOnlyDictionary<string, IReadOnlyList<string>> providerMap,

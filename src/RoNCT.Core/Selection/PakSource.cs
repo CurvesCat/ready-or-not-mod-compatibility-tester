@@ -1,11 +1,26 @@
 namespace RoNCT.Core.Selection;
 
+/// <summary>One candidate mod pak: where it lives, and the name it gets deployed under.</summary>
+/// <param name="FilePath">Absolute source path on disk.</param>
+/// <param name="FileName">Deployment name; the identity used by plans, outcomes, and reports.</param>
+/// <param name="SizeBytes">File size for display.</param>
 public sealed record ModItem(string FilePath, string FileName, long SizeBytes);
 
+/// <summary>
+/// Resolves the user's selection (a folder, explicit files, or the game's
+/// paks folder) into mod candidates. Base-game paks matching the
+/// pakchunk&lt;N&gt;-Windows pattern are filtered out everywhere; only
+/// genuine mod files survive.
+/// </summary>
 public static class PakSource
 {
     private static readonly string[] ModSubFolders = { "mod.io", "~Mods", "Mods" };
 
+    /// <summary>
+    /// Recursively collects mod paks under a folder. Junctions are not
+    /// followed and same-named files collapse to the newest copy, so an
+    /// extracted backup tree cannot forge duplicate-name conflicts.
+    /// </summary>
     public static IReadOnlyList<ModItem> FromFolder(string folderPath)
     {
         if (!Directory.Exists(folderPath))
@@ -57,6 +72,7 @@ public static class PakSource
             .ToArray();
     }
 
+    /// <summary>Keeps existing, .pak-named, mod-shaped files in the caller's given order.</summary>
     public static IReadOnlyList<ModItem> FromFiles(IEnumerable<string> filePaths)
     {
         return DedupByFileName(ToEntries(filePaths
@@ -68,6 +84,12 @@ public static class PakSource
             .ToArray();
     }
 
+    /// <summary>
+    /// Auto-detect path: top-level mod paks of the game's Paks folder plus
+    /// the known mod subfolders (mod.io, ~Mods, Mods). Deeper recursion is
+    /// deliberate — those folders are flat, and anything nested lower is
+    /// data belonging to one mod, not a candidate itself.
+    /// </summary>
     public static IReadOnlyList<ModItem> FromGamePaksFolder(string gamePaksPath)
     {
         if (!Directory.Exists(gamePaksPath))
@@ -96,6 +118,12 @@ public static class PakSource
             .ToArray();
     }
 
+    /// <summary>
+    /// A .pak that is not base game content. The engine ships
+    /// pakchunk&lt;N&gt;-Windows(-NoEditor).pak; mods reuse the pakchunk
+    /// numbering with a suffix, which the pattern's hyphen requirement
+    /// excludes.
+    /// </summary>
     public static bool IsModPak(string fileName)
     {
         return fileName.EndsWith(".pak", StringComparison.OrdinalIgnoreCase) &&

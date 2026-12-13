@@ -57,6 +57,7 @@
   "Analysis.ColFiles": "Mods",
   "Analysis.ColEvidence": "Evidence",
   "Analysis.Reason.Isolated": "Isolated",
+  "Analysis.Reason.Conflict": "Conflict split",
   "Analysis.Reason.Dependency": "Dependency",
   "Analysis.Reason.StrongDependency": "Strong dependency",
   "Analysis.Reason.UserGroup": "User group",

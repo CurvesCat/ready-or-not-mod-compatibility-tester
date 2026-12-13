@@ -57,6 +57,7 @@
   "Analysis.ColFiles": "包含 Mod",
   "Analysis.ColEvidence": "依据",
   "Analysis.Reason.Isolated": "独立测试",
+  "Analysis.Reason.Conflict": "冲突隔离",
   "Analysis.Reason.Dependency": "存在依赖",
   "Analysis.Reason.StrongDependency": "强依赖",
   "Analysis.Reason.UserGroup": "用户分组",

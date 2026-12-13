@@ -433,6 +433,7 @@ public sealed partial class TestPage : Page, ILocalizablePage
         Localizer.T(reason switch
         {
             "isolated" => "Analysis.Reason.Isolated",
+            "conflict" => "Analysis.Reason.Conflict",
             "dependency" => "Analysis.Reason.Dependency",
             "strong_dependency" => "Analysis.Reason.StrongDependency",
             "user_group" => "Analysis.Reason.UserGroup",

@@ -2,7 +2,9 @@
 
 All notable changes are documented here.
 
-## [Unreleased]
+## [1.0.4] - 2026-12-13
+
+Logic-audit remediation release; no new user-facing features.
 
 ### Fixed
 

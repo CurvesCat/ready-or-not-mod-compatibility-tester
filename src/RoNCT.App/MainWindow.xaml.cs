@@ -347,24 +347,7 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    /// <summary>
-    /// Keeps the RoNCT window above other windows (for example while the API-key
-    /// guide opens the browser) and releases it again afterwards.
-    /// </summary>
-    public void SetAlwaysOnTop(bool onTop)
-    {
-        try
-        {
-            if (AppWindow.Presenter is OverlappedPresenter presenter)
-            {
-                presenter.IsAlwaysOnTop = onTop;
-            }
-        }
-        catch (Exception exc)
-        {
-            AppLog.Error("MainWindow SetAlwaysOnTop failed: " + exc.Message);
-        }
-    }
+
 
     private void RebuildThemeCombo(string? mode)
     {

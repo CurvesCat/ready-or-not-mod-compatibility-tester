@@ -5,6 +5,11 @@ using RoNCT.App.Services;
 
 namespace RoNCT.App.Pages;
 
+/// <summary>
+/// All persisted settings in one form. Edits stay in the controls until
+/// "Save settings" (calibration persists implicitly after a successful run);
+/// empty path fields fall back to folders next to the executable at use time.
+/// </summary>
 public sealed partial class AdvancedPage : Page, ILocalizablePage
 {
     private MainWindow? _window;

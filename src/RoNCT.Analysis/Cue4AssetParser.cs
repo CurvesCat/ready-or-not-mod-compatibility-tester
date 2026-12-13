@@ -7,6 +7,12 @@ using RoNCT.Core.Analysis;
 
 namespace RoNCT.Analysis;
 
+/// <summary>
+/// Reads the reference set of a cooked .uasset with CUE4Parse, in-process.
+/// Only the linkers are parsed (lazy serialization): exports are never
+/// objectified, so a parse costs one header read rather than a full asset
+/// load and needs no game type mappings.
+/// </summary>
 public sealed class Cue4AssetParser : IAssetParser
 {
     private static readonly VersionContainer Versions = new(EGame.GAME_UE5_4);

@@ -5,6 +5,10 @@ using RoNCT.Core.Selection;
 
 namespace RoNCT.App.Services;
 
+/// <summary>
+/// Full picture of one dependency scan: the raw graph for grouping plus the
+/// per-detail tables the analysis panel shows.
+/// </summary>
 public sealed class DependencyScanGraph
 {
     public DependencyScanGraph(
@@ -40,25 +44,38 @@ public sealed class DependencyScanGraph
     public int ConflictCount { get; }
 }
 
+/// <summary>One concrete cross-mod reference behind an aggregated edge.</summary>
 public sealed record DependencyEdgeDetail(
     string FromMod,
     string ToMod,
     string AssetPath,
     string Confidence);
 
+/// <summary>
+/// A reference into /Game/Mods/ that no scanned mod provides — the usual
+/// signature of a required mod missing from the selection.
+/// </summary>
 public sealed record UnresolvedReference(
     string Mod,
     string Asset,
     string Reference,
     string Reason);
 
+/// <summary>An asset whose import table could not be read; excluded from the graph.</summary>
 public sealed record ParseErrorDetail(
     string Mod,
     string Asset,
     string Error);
 
+/// <summary>
+/// In-process dependency scan: list pak contents, parse a bounded number of
+/// assets per pak (AssetLimitPolicy), and resolve every outbound reference
+/// against the provider map. Unreadable paks contribute nothing rather than
+/// failing the scan; results are ordered and deterministic.
+/// </summary>
 public static class DependencyScanner
 {
+    /// <summary>Runs the scan; cancellation is checked per pak and per asset.</summary>
     public static Task<DependencyScanGraph> ScanGraphAsync(
         IReadOnlyList<ModItem> mods,
         int assetLimit = AssetLimitPolicy.Default,

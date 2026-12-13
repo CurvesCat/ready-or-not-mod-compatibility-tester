@@ -13,12 +13,17 @@ public sealed class Cue4AnalysisSession : IPakInspector, IPakFileReader, IDispos
     private readonly Dictionary<string, PakFileReader> _readers =
         new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Mount-internal paths of the pak; the reader stays open for later reads.</summary>
     public IReadOnlyList<string> ListAssets(string pakPath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pakPath);
         return GetReader(pakPath).Files.Keys.ToArray();
     }
 
+    /// <summary>
+    /// Raw bytes of one contained file. Throws when the path is not in the
+    /// pak; callers that tolerate gaps should catch and treat it as missing.
+    /// </summary>
     public byte[] ReadFile(string pakPath, string internalPath)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(pakPath);

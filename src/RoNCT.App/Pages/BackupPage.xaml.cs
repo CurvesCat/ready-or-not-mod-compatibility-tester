@@ -6,6 +6,12 @@ using RoNCT.Core.Deployment;
 
 namespace RoNCT.App.Pages;
 
+/// <summary>
+/// Manual control of the single-slot mod folder backup. All write actions
+/// refuse while a test run is active so the run's baseline manifest cannot
+/// be replaced mid-flight; restore is deliberately destructive toward mods
+/// added after the snapshot.
+/// </summary>
 public sealed partial class BackupPage : Page, ILocalizablePage
 {
     public BackupPage()

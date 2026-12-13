@@ -8,8 +8,12 @@ using RoNCT.Core.Selection;
 
 namespace RoNCT.App.Services;
 
+/// <summary>One observable moment inside a session, for the per-mod timeline UI.</summary>
+/// <param name="OffsetSeconds">Seconds since the game launch of that session.</param>
+/// <param name="Text">Pre-formatted line shown to the user.</param>
 public sealed record SessionEvent(double OffsetSeconds, string Text);
 
+/// <summary>Verdict plus timeline for one deployed test group.</summary>
 public sealed class GroupOutcome
 {
     public GroupOutcome(
@@ -30,6 +34,7 @@ public sealed class GroupOutcome
     public IReadOnlyList<SessionEvent> Events { get; }
 }
 
+/// <summary>Everything one complete run produced: outcomes per group, report paths, and the folders touched.</summary>
 public sealed class TestRunResult
 {
     public TestRunResult(
@@ -56,6 +61,28 @@ public sealed class TestRunResult
     public string? QuarantineDir { get; }
 }
 
+/// <summary>
+/// Orchestrates one complete compatibility run.
+///
+/// <para>Order of operations, and why it matters:
+/// resolve paths → close a running game → back up the mod folder →
+/// (optionally) calibrate startup timing → build or reuse the group plan →
+/// execute groups → apply disposition to proven-bad installed mods →
+/// restore parked files → verify folder state → write reports.
+/// The mod folder is only ever mutated between backup and restore; the
+/// finally-block makes an abandoned run converge to the pre-run state and
+/// warns loudly when it cannot.</para>
+///
+/// <para>Cancellation is cooperative: checks sit between groups and inside
+/// the game session, so a stopped run may have finished a group but never
+/// leaves a half-deployed one.</para>
+///
+/// <para>When a multi-mod group fails, the runner retests each member alone
+/// to attribute the failure; the group result is then replaced by the
+/// per-mod results in the outcome list. A shared dependency that is fine
+/// on its own still shows Pass there — read the plan for who was tested
+/// with whom.</para>
+/// </summary>
 public static class TestRunner
 {
     /// <summary>
@@ -71,6 +98,15 @@ public static class TestRunner
     private static readonly string KnownRoot =
         @"C:\Program Files (x86)\Steam\steamapps\common\Ready Or Not";
 
+    /// <summary>
+    /// Entry point. Throws when the game executable is unknown (nothing is
+    /// mutated before path resolution succeeds). Sets <see cref="IsBusy"/>
+    /// for the whole run.
+    /// </summary>
+    /// <param name="prebuiltPlan">
+    /// Plan carried over from an analyze-only pass so the user tests exactly
+    /// what they reviewed; null re-plans (and may re-analyze) from scratch.
+    /// </param>
     public static async Task<TestRunResult> RunAsync(
         AppConfig config,
         IReadOnlyList<ModItem> mods,
@@ -310,6 +346,11 @@ public static class TestRunner
         return new TestRunResult(outcomes, jsonReport, csvReport, plan.Groups, backupDir, quarantineDir);
     }
 
+    /// <summary>
+    /// Builds the group plan. With AnalyzeDeps off (or after a failure to
+    /// scan), every mod lands in a single group — cheaper launches at the
+    /// cost of attribution precision.
+    /// </summary>
     private static async Task<DeployPlan> BuildPlanAsync(
         AppConfig config,
         IReadOnlyList<ModItem> mods,
@@ -339,6 +380,12 @@ public static class TestRunner
             graph.Edges);
     }
 
+    /// <summary>
+    /// Runs each planned group once; on a multi-mod failure it falls back to
+    /// per-mod runs for attribution (the failed group itself is not recorded,
+    /// only the individual verdicts). Cancellation stops scheduling new
+    /// groups and records the remainder as Skipped.
+    /// </summary>
     private static async Task ExecutePlanAsync(
         DeployPlan plan,
         IReadOnlyDictionary<string, List<ModItem>> byName,
@@ -437,6 +484,13 @@ public static class TestRunner
         }
     }
 
+    /// <summary>
+    /// One deployment cycle: park other installed mods (never delete), copy
+    /// in the group's external paks, launch and observe via
+    /// <see cref="GameSession"/>, then restore the parked files even on
+    /// crash or cancel. Duplicate file names in one group are rejected
+    /// before anything touches the mod folder.
+    /// </summary>
     private static async Task<(SessionResult Result, IReadOnlyList<SessionEvent> Events)> RunConfigurationAsync(
         IReadOnlyList<ModItem> items,
         string label,
@@ -562,6 +616,12 @@ public static class TestRunner
         }
     }
 
+    /// <summary>
+    /// Quarantines or deletes installed mods whose solo run proved them
+    /// unusable. Only single-mod outcomes qualify (a shared group failure
+    /// is ambiguous); returns the set of handled names so the folder-state
+    /// verifier does not report the intended removal as drift.
+    /// </summary>
     private static HashSet<string> ApplyInstalledDisposition(
         IReadOnlyList<GroupOutcome> outcomes,
         string disposition,

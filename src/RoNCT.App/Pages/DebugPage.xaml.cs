@@ -6,6 +6,11 @@ using RoNCT.App.Services;
 
 namespace RoNCT.App.Pages;
 
+/// <summary>
+/// Log viewer and one-click diagnostics for bug reports. Reads are
+/// tail-limited: the debug log grows unbounded during long sessions and the
+/// page should not try to render all of it.
+/// </summary>
 public sealed partial class DebugPage : Page, ILocalizablePage
 {
     public DebugPage()

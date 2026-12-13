@@ -5,14 +5,24 @@ using RoNCT.Core.Selection;
 
 namespace RoNCT.Core.Deployment;
 
+/// <summary>
+/// One entry of the mod-folder snapshot taken before a test run.
+/// </summary>
 public sealed class ModDirEntry
 {
     public long Size { get; set; }
+    /// <summary>Unix seconds; same-size rewrites are detected through this field.</summary>
     public long Mtime { get; set; }
     public bool IsDir { get; set; }
+    /// <summary>Content hash; only recorded for backed-up mod paks, null otherwise.</summary>
     public string? Sha256 { get; set; }
 }
 
+/// <summary>
+/// Persisted description of what the mod folder contained when a backup was
+/// taken. <see cref="RestoreBackup"/> uses it to put the folder back and to
+/// decide which newer files were added by the test run.
+/// </summary>
 public sealed class BackupManifest
 {
     public string CreatedAt { get; set; } = string.Empty;
@@ -21,10 +31,20 @@ public sealed class BackupManifest
     public Dictionary<string, ModDirEntry> Files { get; set; } = new();
 }
 
+/// <summary>
+/// Single-slot backup of the game mod folder: the newest snapshot replaces
+/// the previous one. Only mod paks (never base-game paks) are copied; every
+/// folder entry is recorded in the manifest so restore can distinguish
+/// test-added files from pre-existing ones.
+/// </summary>
 public static class BackupService
 {
     public const string ManifestName = "manifest.json";
 
+    /// <summary>
+    /// Names/sizes/timestamps of everything in the mod folder (not its
+    /// contents). Used as the cheap before-state for post-run verification.
+    /// </summary>
     public static Dictionary<string, ModDirEntry> SnapshotModDir(string modDir)
     {
         var snapshot = new Dictionary<string, ModDirEntry>(StringComparer.OrdinalIgnoreCase);
@@ -53,6 +73,12 @@ public static class BackupService
         return snapshot;
     }
 
+    /// <summary>
+    /// Snapshots the mod folder into <paramref name="backupRoot"/>, replacing
+    /// the previous backup. Files over the per-file or total budget are still
+    /// recorded in the manifest but not copied — a restore then cannot bring
+    /// them back, which callers surface by reporting the manifest path.
+    /// </summary>
     public static (string BackupDir, string ManifestPath) CreateBackup(
         string modDir,
         string backupRoot,
@@ -142,6 +168,13 @@ public static class BackupService
         return (backupRoot, manifestPath);
     }
 
+    /// <summary>
+    /// Copies every backed-up file from the manifest back into the mod
+    /// folder and, when <paramref name="removeNew"/> is set, deletes mod
+    /// paks the manifest does not know about (files added since the
+    /// snapshot). Files that were skipped by the copy budget are reported
+    /// in neither list — they cannot be restored.
+    /// </summary>
     public static (List<string> Restored, List<string> Removed) RestoreBackup(
         string backupDir,
         string modDir,
@@ -203,6 +236,13 @@ public static class BackupService
         return (restored, removed);
     }
 
+    /// <summary>
+    /// Compares the folder's current state against a prior
+    /// <see cref="SnapshotModDir"/> and returns human-readable diffs
+    /// ("added:", "missing:", "size-changed:", "modified:", "type-changed:").
+    /// "modified:" catches same-size rewrites via mtime only; content-level
+    /// drift without an mtime change is not detected.
+    /// </summary>
     public static List<string> VerifyDirState(
         string modDir,
         IReadOnlyDictionary<string, ModDirEntry> before)
@@ -245,6 +285,11 @@ public static class BackupService
         return diffs;
     }
 
+    /// <summary>
+    /// True when the name is safe to join onto a directory without escaping
+    /// it (guards manifest contents and parked file names against path
+    /// traversal like "../escape.pak").
+    /// </summary>
     public static bool SafeBasename(string name) =>
         !string.IsNullOrEmpty(name) &&
         name is not "." and not ".." &&

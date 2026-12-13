@@ -1,13 +1,24 @@
 namespace RoNCT.Core.Plan;
 
+/// <summary>A "mod X references an asset provided by mod Y" edge between scanned mods.</summary>
+/// <param name="FromMod">The dependent mod's file name.</param>
+/// <param name="ToMod">The providing mod's file name.</param>
 public sealed record DependencyEdge(string FromMod, string ToMod);
 
+/// <summary>
+/// Optional per-mod overrides from user-defined rules: force a requirement
+/// (keeps two mods in one group) or force co-grouping.
+/// </summary>
 public sealed class PlannerModRule
 {
     public List<string> Requires { get; } = new();
     public List<string> GroupWith { get; } = new();
 }
 
+/// <summary>
+/// User-authored grouping rules. The engine merges these into the
+/// auto-derived dependency graph; no UI produces them yet.
+/// </summary>
 public sealed class PlannerRules
 {
     public Dictionary<string, PlannerModRule> Mods { get; } = new(
@@ -15,6 +26,13 @@ public sealed class PlannerRules
     public List<List<string>> Groups { get; } = new();
 }
 
+/// <summary>
+/// One atomic test deployment: these mods go into the game folder together.
+/// </summary>
+/// <param name="GroupId">Stable short id (g1, g2, ...), also the session subfolder name.</param>
+/// <param name="Mods">Mod file names in this group; a shared dependency may appear in several groups.</param>
+/// <param name="Reason">Why these mods travel together: isolated, dependency, user_group, conflict, strong_dependency.</param>
+/// <param name="Evidence">Human-readable lines backing the reason (dependency edges, conflict partners).</param>
 public sealed class DeployGroup
 {
     public DeployGroup(string groupId, IReadOnlyList<string> mods, string reason, List<string> evidence)
@@ -31,6 +49,7 @@ public sealed class DeployGroup
     public List<string> Evidence { get; }
 }
 
+/// <summary>The grouping decision: what to deploy per test run, and why.</summary>
 public sealed class DeployPlan
 {
     public DeployPlan(
@@ -44,12 +63,34 @@ public sealed class DeployPlan
     }
 
     public IReadOnlyList<DeployGroup> Groups { get; }
+    /// <summary>Conflict pairs among scanned mods; already reflected in the group split.</summary>
     public IReadOnlyList<IReadOnlyList<string>> ConflictPairs { get; }
+    /// <summary>Notable decisions a human should see (conflicts forcing splits, dropped dependencies).</summary>
     public IReadOnlyList<string> Warnings { get; }
 }
 
+/// <summary>
+/// Turns scan results into deployable test groups.
+///
+/// <para>Two rules drive the partition, and they can conflict:
+/// dependencies want mods tested <em>together</em> (a mod without its
+/// provider fails spuriously), while content conflicts want them
+/// <em>apart</em> (a crash cannot be attributed to either). Connected
+/// components follow dependencies first; within a component, conflicts then
+/// split it into groups where no two conflicting mods coexist. Shared
+/// dependencies are replicated into every split group so each test stays
+/// self-contained — one mod may legitimately appear in several groups.</para>
+///
+/// <para>All matching is by pak file name and case-insensitive, mirroring
+/// how the game mounts paks; two different files with the same name are a
+/// user error the runner rejects before launching.</para>
+/// </summary>
 public static class DeploymentPlanner
 {
+    /// <summary>
+    /// Builds the plan. Pass empty collections when dependency analysis is
+    /// disabled: everything then lands in one group except user-rule hints.
+    /// </summary>
     public static DeployPlan Build(
         IReadOnlyList<string> scannedMods,
         IReadOnlyList<IReadOnlyList<string>> conflictPairs,

@@ -60,6 +60,11 @@ public partial class App : Application
         _window.Activate();
     }
 
+    /// <summary>
+    /// Headless end-to-end run (--selftest): no window is created, results
+    /// land in logs/selftest.txt. Runs on a cloned config so scratch timing
+    /// values never reach the user's config.json.
+    /// </summary>
     private static void RunSelfTest()
     {
         var logDir = Path.Combine(AppSettings.DataDirectory, "logs");
@@ -110,6 +115,7 @@ public partial class App : Application
         }
     }
 
+    /// <summary>Headless calibration (--selfcal); writes logs/selfcal.txt.</summary>
     private static void RunSelfCalibration()
     {
         var knownExe =

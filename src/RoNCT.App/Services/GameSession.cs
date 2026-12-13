@@ -2,6 +2,12 @@ using RoNCT.Core.Detection;
 
 namespace RoNCT.App.Services;
 
+/// <summary>
+/// Outcome of watching one game launch. Ok means "reached and held the main
+/// menu within the configured windows", Fail means evidence of breakage,
+/// Error means the test itself could not conclude, Conflict means the
+/// selection was not deployable, Skipped means cancellation.
+/// </summary>
 public enum TestVerdict
 {
     Ok,
@@ -11,6 +17,7 @@ public enum TestVerdict
     Skipped,
 }
 
+/// <summary>Verdict of one launch-and-observe session with its supporting evidence.</summary>
 public sealed class SessionResult
 {
     public SessionResult(
@@ -103,6 +110,12 @@ public sealed class GameSession
         _cancel = cancel;
     }
 
+    /// <summary>
+    /// Deploys the given sources (copies, never moves) and observes one
+    /// launch. Always cleans up its own copies afterwards; a file the game
+    /// still holds open is left behind and reported via the run's folder
+    /// verification rather than force-deleted.
+    /// </summary>
     public SessionResult Run(IReadOnlyList<DeploySource> items, string label)
     {
         Directory.CreateDirectory(_logDir);
@@ -420,4 +433,5 @@ public sealed class GameSession
     }
 }
 
+/// <summary>A pak to copy into the mod folder for one session: where from, under what name.</summary>
 public sealed record DeploySource(string SourcePath, string TargetName);

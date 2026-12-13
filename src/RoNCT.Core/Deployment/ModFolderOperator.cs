@@ -13,6 +13,7 @@ public sealed class ModFolderOperator
     private readonly string _modDir;
     private readonly string _sessionRoot;
 
+    /// <exception cref="ArgumentException">When both paths are the same folder (parking into itself would delete files).</exception>
     public ModFolderOperator(string modDir, string sessionRoot)
     {
         _modDir = modDir;
@@ -108,6 +109,12 @@ public sealed class ModFolderOperator
             .ToArray();
     }
 
+    /// <summary>
+    /// Moves every parked pak back into the mod folder (overwriting a
+    /// same-named file the test may have left). Safe to call repeatedly;
+    /// files failing the basename safety check stay parked for manual
+    /// recovery rather than being dropped.
+    /// </summary>
     public IReadOnlyList<string> RestoreAll()
     {
         var restored = new List<string>();

@@ -8,6 +8,7 @@ using RoNCT.Core.Selection;
 
 namespace RoNCT.App.Pages;
 
+/// <summary>Life-cycle of one mod inside the test queue.</summary>
 public enum QueueStatus
 {
     Queued,
@@ -17,6 +18,18 @@ public enum QueueStatus
     Skipped,
 }
 
+/// <summary>
+/// The product page: pick mods, analyze dependencies, run the one-click
+/// test, and read per-mod verdicts.
+///
+/// <para>State lives here, not in the runner. A single run/analysis state
+/// machine (<see cref="_runActive"/> plus <see cref="_runCts"/>) guards
+/// every mutating action; analysis results carry the selection signature
+/// they were computed from and self-invalidate when the selection changes.
+/// Outcomes are keyed by mod file name (the identity the runner and reports
+/// use), so two selected files sharing a name also share a row status — a
+/// deliberate mirror of the game's mount collision.</para>
+/// </summary>
 public sealed partial class TestPage : Page, ILocalizablePage
 {
     private static readonly string[] KnownModFolders =
@@ -689,6 +702,7 @@ public sealed partial class TestPage : Page, ILocalizablePage
     }
 }
 
+/// <summary>One row of the queue list; Status/brush refresh via row rebuild in RefreshQueueRows.</summary>
 public sealed class QueueRow
 {
     public QueueRow(string filePath, string fileName, string fileSize, QueueStatus status)
@@ -725,6 +739,8 @@ public sealed class QueueRow
         }] as Brush ?? new SolidColorBrush(Microsoft.UI.Colors.Gray);
 }
 
+/// <summary>One timestamped line of a session timeline.
+/// </summary>
 public sealed class TimelineRow
 {
     public TimelineRow(string offset, string text)
@@ -737,6 +753,8 @@ public sealed class TimelineRow
     public string Text { get; }
 }
 
+/// <summary>One cross-mod dependency edge row in the analysis table.
+/// </summary>
 public sealed class EdgeRow
 {
     public EdgeRow(string source, string target, string asset, string confidence)
@@ -753,6 +771,8 @@ public sealed class EdgeRow
     public string Confidence { get; }
 }
 
+/// <summary>A mod-referenced path nothing in the selection provides.
+/// </summary>
 public sealed class UnresolvedRow
 {
     public UnresolvedRow(string mod, string asset, string reference)
@@ -767,6 +787,8 @@ public sealed class UnresolvedRow
     public string Reference { get; }
 }
 
+/// <summary>An asset whose imports failed to parse, with the exception message.
+/// </summary>
 public sealed class ErrorRow
 {
     public ErrorRow(string mod, string asset, string error)
@@ -781,6 +803,8 @@ public sealed class ErrorRow
     public string Error { get; }
 }
 
+/// <summary>One planned test group with its reason and evidence.
+/// </summary>
 public sealed class GroupRow
 {
     public GroupRow(string groupId, string reason, string mods, string evidence)

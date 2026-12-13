@@ -3,6 +3,7 @@ using RoNCT.Core.Detection;
 
 namespace RoNCT.App.Services;
 
+/// <summary>Timings measured by one calibration launch; null fields mean "never observed".</summary>
 public sealed class CalibrationResult
 {
     public CalibrationResult(double? windowSeconds, double? menuSeconds, double suggestedStable)
@@ -17,6 +18,12 @@ public sealed class CalibrationResult
     public double SuggestedStable { get; }
 }
 
+/// <summary>
+/// Measures how long this machine needs for the game to reach its main
+/// menu, so test runs wait a fitted interval instead of a guessed constant.
+/// Detection mirrors the test loop (log markers, CPU idle, OCR) and the
+/// result is cached per exe+args by <see cref="RoNCT.Core.Configuration.CalibrationCache"/>.
+/// </summary>
 public static class CalibrationService
 {
     private static readonly string[] MenuMarkers =
@@ -25,6 +32,10 @@ public static class CalibrationService
         "main menu", "loading 'mainmenu", "loaded 'mainmenu",
     };
 
+    /// <summary>
+    /// Launches the game once and observes it. Throws when no window ever
+    /// appears; always closes the game before returning.
+    /// </summary>
     public static CalibrationResult Run(
         string exePath,
         string extraArgs,

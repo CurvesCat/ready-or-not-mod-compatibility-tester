@@ -30,6 +30,7 @@ public static class Localizer
             : $"?{key}";
     }
 
+    /// <summary>Switches the runtime language; callers must re-apply labels themselves.</summary>
     public static void SetLanguage(string language)
     {
         EnsureLoaded();

@@ -2,6 +2,11 @@ using System.Text.Json;
 
 namespace RoNCT.Core.Configuration;
 
+/// <summary>
+/// Reads and writes config.json next to the executable. Corrupt files fall
+/// back to defaults instead of throwing: a broken config must never stop the
+/// app from starting (the file may also be edited by hand by users).
+/// </summary>
 public static class ConfigStore
 {
     public const string FileName = "config.json";
@@ -9,6 +14,7 @@ public static class ConfigStore
     public static string ConfigPath(string baseDir) =>
         Path.Combine(baseDir, FileName);
 
+    /// <summary>Loads the configuration, returning fresh defaults when the file is missing or unreadable.</summary>
     public static AppConfig Load(string baseDir)
     {
         var path = ConfigPath(baseDir);

@@ -19,7 +19,7 @@ Documents folder.
 - Safe backup, rollback, quarantine, and restore
 - Startup-time calibration with result caching and OCR-based menu detection
 - Cancellable runs without UI freezes
-- Bilingual interface (English / 中文) with instant language switching
+- Bilingual interface (English / Chinese) with instant language switching
 - System / light / dark themes
 
 ## System requirements
@@ -56,7 +56,7 @@ See [BUILD.md](BUILD.md).
 
 See [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## License
+## Licence
 
 [PolyForm Noncommercial 1.0.0](LICENSE)
 

@@ -19,7 +19,7 @@ public enum QueueStatus
 }
 
 /// <summary>
-/// The product page: pick mods, analyze dependencies, run the one-click
+/// The product page: pick mods, analyse dependencies, run the one-click
 /// test, and read per-mod verdicts.
 ///
 /// <para>State lives here, not in the runner. A single run/analysis state

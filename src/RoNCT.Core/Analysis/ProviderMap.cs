@@ -9,7 +9,7 @@ public static class ProviderMap
 {
     /// <summary>
     /// Builds the provider table from scanned pak inventories. Keys are
-    /// normalized through <see cref="UePaths.ToGamePath"/> so they share the
+    /// normalised through <see cref="UePaths.ToGamePath"/> so they share the
     /// reference form; a path provided by several mods lists all providers,
     /// first scan order wins.
     /// </summary>

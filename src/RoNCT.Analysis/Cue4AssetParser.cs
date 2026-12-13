@@ -3,6 +3,7 @@ using CUE4Parse.MappingsProvider;
 using CUE4Parse.UE4.Assets;
 using CUE4Parse.UE4.Readers;
 using CUE4Parse.UE4.Versions;
+using RoNCT.Core.Analysis;
 
 namespace RoNCT.Analysis;
 
@@ -24,23 +25,40 @@ public sealed class Cue4AssetParser : IAssetParser
             Provider,
             useLazySerialization: true);
 
+        // UE5 cooked packages record referenced packages as import entries
+        // whose class is CoreUObject's "Package"; their ObjectName is the
+        // full mount path ("/Game/...", "/<Plugin>/..."). Some builds also
+        // carry the path in PackageName. Object-level imports (mesh,
+        // particle system, ...) hang off those package imports via
+        // OuterIndex and add nothing new for cross-mod matching.
         var names = package.ImportMap
-            .Select(import => import.ObjectName.Text)
-            .Where(IsGameReference)
+            .SelectMany(FullImportPaths)
+            .Where(UePaths.IsGameReference)
             .Distinct(StringComparer.Ordinal)
             .ToArray();
         var soft = package.SoftObjectPaths
             .Select(path => path.ToString())
-            .Where(IsGameReference)
+            .Where(UePaths.IsGameReference)
             .Distinct(StringComparer.Ordinal)
             .ToArray();
 
         return new AssetImports(names, soft);
     }
 
-    private static bool IsGameReference(string value) =>
-        value.StartsWith("/Game", StringComparison.Ordinal) ||
-        value.StartsWith("/ReadyOrNot", StringComparison.Ordinal);
+    private static IEnumerable<string> FullImportPaths(CUE4Parse.UE4.Objects.UObject.FObjectImport import)
+    {
+        if (string.Equals(import.ClassName.Text, "Package", StringComparison.Ordinal))
+        {
+            yield return import.ObjectName.Text;
+        }
+        var packageName = import.PackageName.Text;
+        if (!string.IsNullOrEmpty(packageName) &&
+            !string.Equals(packageName, "None", StringComparison.Ordinal) &&
+            packageName.StartsWith("/", StringComparison.Ordinal))
+        {
+            yield return packageName;
+        }
+    }
 
     private static DefaultFileProvider CreateProvider()
     {

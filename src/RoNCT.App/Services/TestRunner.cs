@@ -297,7 +297,7 @@ public static class TestRunner
         emit("Analyzing asset dependencies before grouping (no game launch)...");
         var graph = await DependencyScanner.ScanGraphAsync(
             mods,
-            config.AssetLimit > 0 ? config.AssetLimit : 0,
+            config.AssetLimit,
             cancellationToken);
         emit(
             $"Dependency analysis done: {graph.Paks} pak(s), {graph.ParsedAssets} asset(s), " +

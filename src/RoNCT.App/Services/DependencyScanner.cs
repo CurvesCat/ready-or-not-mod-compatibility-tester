@@ -61,9 +61,10 @@ public static class DependencyScanner
 {
     public static Task<DependencyScanGraph> ScanGraphAsync(
         IReadOnlyList<ModItem> mods,
-        int assetLimit = 100,
+        int assetLimit = AssetLimitPolicy.Default,
         CancellationToken cancellationToken = default)
     {
+        var assetCap = AssetLimitPolicy.Resolve(assetLimit);
         using var session = new Cue4AnalysisSession();
         var parser = new Cue4AssetParser();
 
@@ -105,7 +106,7 @@ public static class DependencyScanner
         foreach (var inventory in inventories)
         {
             var stems = UePaths.UAssetStems(inventory.InternalPaths)
-                .Take(assetLimit > 0 ? assetLimit : int.MaxValue)
+                .Take(assetCap)
                 .ToArray();
 
             foreach (var stem in stems)

@@ -345,7 +345,7 @@ public sealed partial class TestPage : Page, ILocalizablePage
             {
                 var scan = await DependencyScanner.ScanGraphAsync(
                     items,
-                    AppSettings.Current.AssetLimit > 0 ? AppSettings.Current.AssetLimit : 100,
+                    AppSettings.Current.AssetLimit,
                     default);
                 var names = items
                     .Select(item => item.FileName)

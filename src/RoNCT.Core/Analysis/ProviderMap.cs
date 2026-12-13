@@ -34,8 +34,9 @@ public static class ProviderMap
         string currentMod)
     {
         var trimmed = reference.Trim();
-        if (!trimmed.StartsWith("/Game", StringComparison.Ordinal) &&
-            !trimmed.StartsWith("/ReadyOrNot", StringComparison.Ordinal))
+        // Keys in providerMap are mount-qualified ("/Game/...", "/<Plugin>/...");
+        // accept any mount-qualified reference so both sides line up.
+        if (!trimmed.StartsWith("/", StringComparison.Ordinal))
         {
             return (null, string.Empty);
         }

@@ -1,30 +1,54 @@
 namespace RoNCT.Core.Analysis;
 
+/// <summary>
+/// Normalizes cooked-asset paths between the two forms they appear in:
+/// pak-internal mount paths (e.g. "ReadyOrNot/Content/Mods/X/Y.uasset" or
+/// "ReadyOrNot/Plugins/Foo/Content/Bar.uasset") and object references inside
+/// .uasset imports (e.g. "/Game/Mods/X/Y" or "/Foo/Bar"). Provider keys and
+/// incoming references are mapped through the same rules so they line up.
+/// </summary>
 public static class UePaths
 {
-    private static readonly string[] ContentPrefixes = { "ReadyOrNot/Content/", "Content/" };
+    public const string ProjectFolder = "ReadyOrNot";
+
     private static readonly string[] AssetSuffixes = { ".uasset", ".uexp", ".ubulk", ".uptnl" };
 
     public static string ToGamePath(string pakPath)
     {
-        var normalized = pakPath.Replace('\\', '/');
-        foreach (var prefix in ContentPrefixes)
+        var normalized = pakPath.Replace('\\', '/').TrimStart('/');
+
+        // "ReadyOrNot/..." — strip the project folder that prefixes every
+        // mount inside the game's paks.
+        var prefix = ProjectFolder + "/";
+        if (normalized.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
         {
-            if (normalized.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            normalized = normalized[prefix.Length..];
+        }
+
+        // "Content/..." is the /Game mount.
+        if (normalized.StartsWith("Content/", StringComparison.OrdinalIgnoreCase))
+        {
+            return "/Game/" + StripAssetSuffix(normalized["Content/".Length..]);
+        }
+
+        // "Plugins/<Name>/Content/..." is mounted at "/<Name>/".
+        if (normalized.StartsWith("Plugins/", StringComparison.OrdinalIgnoreCase))
+        {
+            var rest = normalized["Plugins/".Length..];
+            var slash = rest.IndexOf('/');
+            if (slash > 0)
             {
-                var stem = normalized[prefix.Length..];
-                foreach (var suffix in AssetSuffixes)
+                var pluginName = rest[..slash];
+                var tail = rest[(slash + 1)..];
+                if (tail.StartsWith("Content/", StringComparison.OrdinalIgnoreCase))
                 {
-                    if (stem.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
-                    {
-                        stem = stem[..^suffix.Length];
-                        break;
-                    }
+                    tail = tail["Content/".Length..];
                 }
-                return "/Game/" + stem;
+                return "/" + pluginName + "/" + StripAssetSuffix(tail);
             }
         }
-        return normalized;
+
+        return "/" + StripAssetSuffix(normalized);
     }
 
     public static IEnumerable<string> UAssetStems(IEnumerable<string> internalPaths)
@@ -40,7 +64,25 @@ public static class UePaths
         return set.OrderBy(stem => stem, StringComparer.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// True for mount-qualified asset references. Script class references
+    /// ("/Script/...") and engine content ("/Engine/...") never have a
+    /// provider pak, so they are excluded.
+    /// </summary>
     public static bool IsGameReference(string reference) =>
-        reference.StartsWith("/Game", StringComparison.Ordinal) ||
-        reference.StartsWith("/ReadyOrNot", StringComparison.Ordinal);
+        reference.StartsWith("/", StringComparison.Ordinal) &&
+        !reference.StartsWith("/Script", StringComparison.Ordinal) &&
+        !reference.StartsWith("/Engine", StringComparison.Ordinal);
+
+    private static string StripAssetSuffix(string path)
+    {
+        foreach (var suffix in AssetSuffixes)
+        {
+            if (path.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+            {
+                return path[..^suffix.Length];
+            }
+        }
+        return path;
+    }
 }

@@ -57,6 +57,11 @@ public static class GameProcessService
         return ids;
     }
 
+    /// <summary>
+    /// Starts the game with -abslog so every session gets its own UE log,
+    /// plus the user's extra arguments (quote-aware split). Returns null on
+    /// launch failure; the caller owns the Process.
+    /// </summary>
     public static Process? LaunchGame(string exePath, string? logPath, string extraArgs = "")
     {
         var startInfo = new ProcessStartInfo(exePath)
@@ -86,6 +91,11 @@ public static class GameProcessService
         }
     }
 
+    /// <summary>
+    /// Visible UnrealWindow (or Ready-or-Not-titled) windows of the given
+    /// pids. The class check avoids console/launcher windows that share the
+    /// title.
+    /// </summary>
     public static IReadOnlyList<(nint Hwnd, string Title, string Class)> FindGameMainWindows(
         IReadOnlyCollection<int> pids)
     {
@@ -108,6 +118,10 @@ public static class GameProcessService
         return result;
     }
 
+    /// <summary>
+    /// Posts a synthetic center click; the game ignores keyboard-only focus,
+    /// and this dismisses intro/splash overlays so the menu becomes reachable.
+    /// </summary>
     public static void ClickWindow(nint hwnd)
     {
         if (!GetClientRect(hwnd, out var rect))
@@ -136,6 +150,11 @@ public static class GameProcessService
         return count;
     }
 
+    /// <summary>
+    /// WM_CLOSE first so the game flushes its save/log files, then hard Kill
+    /// after the timeout. Prefer calling it with a process tree you own
+    /// (see <see cref="RoNCT.Core.Detection.ProcessTree"/>).
+    /// </summary>
     public static void GracefulClose(IReadOnlyCollection<int> pids, double timeoutSeconds = 20)
     {
         if (pids.Count == 0)
@@ -167,6 +186,12 @@ public static class GameProcessService
         }
     }
 
+    /// <summary>
+    /// Any visible window whose title matches an engine error phrase (fatal
+    /// error, crash reporter, assertion...). Titles in
+    /// <paramref name="ignoreTitles"/> are skipped so the tester's own
+    /// dialogs never self-trigger.
+    /// </summary>
     public static IReadOnlyList<(string Title, string Class)> FindErrorWindows(
         IReadOnlyList<string> ignoreTitles)
     {

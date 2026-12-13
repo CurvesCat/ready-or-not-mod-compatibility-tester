@@ -236,6 +236,10 @@ public static class BackupService
                 {
                     diffs.Add($"size-changed: {name}");
                 }
+                else if (b.Mtime != a.Mtime)
+                {
+                    diffs.Add($"modified: {name}");
+                }
             }
         }
         return diffs;

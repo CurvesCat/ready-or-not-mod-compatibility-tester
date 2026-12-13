@@ -1,4 +1,3 @@
-using System.Text;
 using RoNCT.Core.Detection;
 
 namespace RoNCT.App.Services;
@@ -63,6 +62,9 @@ public sealed class GameSession
         "loguobjectglobals: error", "logclass: error",
     };
 
+    private static readonly string[] AllFatalMarkers =
+        FatalMarkers.Concat(ModErrorMarkers).ToArray();
+
     private readonly string _exePath;
     private readonly string _modDir;
     private readonly string _logDir;
@@ -74,8 +76,8 @@ public sealed class GameSession
     private readonly Action<string> _emitLog;
     private readonly CancellationToken _cancel;
     private readonly List<string> _deployed = new();
+    private readonly LogTailer _logTailer = new();
     private System.Diagnostics.Process? _entryProcess;
-    private bool _logUtf16;
 
     public GameSession(
         string exePath,
@@ -134,10 +136,10 @@ public sealed class GameSession
         }
         catch (Exception exc)
         {
-            var pids = GameProcessService.FindGameProcessIds(_exePath);
-            if (pids.Count > 0)
+            if (_entryProcess is not null)
             {
-                GameProcessService.GracefulClose(pids, 6);
+                GameProcessService.GracefulClose(
+                    ProcessTree.LiveDescendantsAndSelf(_entryProcess.Id), 6);
             }
             return new SessionResult(
                 TestVerdict.Error, $"Session failed: {exc.Message}",
@@ -174,13 +176,11 @@ public sealed class GameSession
         var lastOcrAt = start;
         double? lastCpuTotalMs = GameProcessService.SampleTotalCpuMs(process);
         nint mainHwnd = 0;
-        var clicks = 0;
-        var tail = new List<string>();
-        var logOffset = 0;
+        IReadOnlyList<string> tail = Array.Empty<string>();
 
         while (!_cancel.IsCancellationRequested)
         {
-            var pids = GameProcessService.FindGameProcessIds(_exePath);
+            var pids = ProcessTree.LiveDescendantsAndSelf(process.Id);
             var alive = pids.Count > 0;
             var now = DateTime.UtcNow;
             var windows = GameProcessService.FindGameMainWindows(pids);
@@ -200,7 +200,6 @@ public sealed class GameSession
                 mainHwnd != 0)
             {
                 GameProcessService.ClickWindow(mainHwnd);
-                clicks++;
                 lastClick = now;
             }
 
@@ -239,16 +238,14 @@ public sealed class GameSession
                     "Detected an error dialog: " + titles, string.Empty, start);
             }
 
-            var (newOffset, newTail, fatal, menuFound) =
-                ScanLog(logPath, logOffset, tail);
-            logOffset = newOffset;
-            tail = newTail;
-            if (fatal is not null)
+            var scan = _logTailer.Scan(logPath, AllFatalMarkers, MenuMarkers);
+            tail = _logTailer.Tail;
+            if (scan.Fatal is not null)
             {
                 return Finish(logPath, TestVerdict.Fail,
-                    "Fatal/load error in the game log", fatal, start);
+                    "Fatal/load error in the game log", scan.Fatal, start);
             }
-            if (menuFound && menuAt is null)
+            if (scan.Menu && menuAt is null)
             {
                 menuAt = now;
                 _emitLog("  Detected main-menu marker, entering confirmation window...");
@@ -349,10 +346,12 @@ public sealed class GameSession
         IReadOnlyList<string>? crashDirs = null,
         bool menuReached = false)
     {
-        var pids = GameProcessService.FindGameProcessIds(_exePath);
-        if (pids.Count > 0)
+        var ownPids = _entryProcess is null
+            ? Array.Empty<int>()
+            : ProcessTree.LiveDescendantsAndSelf(_entryProcess.Id);
+        if (ownPids.Count > 0)
         {
-            GameProcessService.GracefulClose(pids);
+            GameProcessService.GracefulClose(ownPids);
         }
         try
         {
@@ -419,72 +418,6 @@ public sealed class GameSession
         }
         _deployed.Clear();
     }
-
-    private (int NewOffset, List<string> Tail, string? Fatal, bool Menu) ScanLog(
-        string logPath,
-        int offset,
-        List<string> tail)
-    {
-        if (!File.Exists(logPath))
-        {
-            return (offset, tail, null, false);
-        }
-
-        byte[] data;
-        try
-        {
-            using var fs = new FileStream(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            if (fs.Length <= offset)
-            {
-                return (offset, tail, null, false);
-            }
-            fs.Seek(offset, SeekOrigin.Begin);
-            var remaining = (int)(fs.Length - offset);
-            data = new byte[remaining];
-            fs.ReadExactly(data, 0, remaining);
-        }
-        catch
-        {
-            return (offset, tail, null, false);
-        }
-
-        var text = DecodeChunk(data, offset);
-        var newOffset = offset + data.Length;
-        var lines = text.Split('\n').Select(line => line.TrimEnd('\r')).ToList();
-        tail = tail.Concat(lines).TakeLast(25).ToList();
-        var lowered = text.ToLowerInvariant();
-
-        string? fatal = null;
-        foreach (var marker in FatalMarkers.Concat(ModErrorMarkers))
-        {
-            var idx = lowered.IndexOf(marker, StringComparison.Ordinal);
-            if (idx >= 0)
-            {
-                var start = Math.Max(0, idx - 200);
-                var end = Math.Min(text.Length, idx + 400);
-                fatal = text[start..end].Trim();
-                break;
-            }
-        }
-
-        var menu = MenuMarkers.Any(marker => lowered.Contains(marker, StringComparison.Ordinal));
-        return (newOffset, tail, fatal, menu);
-    }
-
-    private string DecodeChunk(byte[] data, int fileOffset)
-    {
-        if (fileOffset == 0 && data.Length >= 2 &&
-            ((data[0] == 0xFF && data[1] == 0xFE) ||
-             (data[0] == 0xFE && data[1] == 0xFF)))
-        {
-            _logUtf16 = true;
-            return Encoding.Unicode.GetString(data, 2, data.Length - 2);
-        }
-        return _logUtf16
-            ? Encoding.Unicode.GetString(data)
-            : Encoding.UTF8.GetString(data);
-    }
-
 }
 
 public sealed record DeploySource(string SourcePath, string TargetName);

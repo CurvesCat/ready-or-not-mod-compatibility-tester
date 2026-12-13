@@ -50,21 +50,21 @@ public static class PakSource
             }
         }
 
-        return files
-            .Where(path => IsModPak(Path.GetFileName(path)))
-            .Select(ToItem)
+        return DedupByFileName(ToEntries(
+                files.Where(path => IsModPak(Path.GetFileName(path))))
+            .ToList())
             .OrderBy(item => item.FileName, StringComparer.OrdinalIgnoreCase)
             .ToArray();
     }
 
     public static IReadOnlyList<ModItem> FromFiles(IEnumerable<string> filePaths)
     {
-        return filePaths
-            .Where(File.Exists)
-            .Where(path => string.Equals(
-                Path.GetExtension(path), ".pak", StringComparison.OrdinalIgnoreCase))
-            .Where(path => IsModPak(Path.GetFileName(path)))
-            .Select(ToItem)
+        return DedupByFileName(ToEntries(filePaths
+                .Where(File.Exists)
+                .Where(path => string.Equals(
+                    Path.GetExtension(path), ".pak", StringComparison.OrdinalIgnoreCase))
+                .Where(path => IsModPak(Path.GetFileName(path)))
+                .ToList()))
             .ToArray();
     }
 
@@ -91,8 +91,7 @@ public static class PakSource
                 Directory.EnumerateFiles(subPath, "*.pak", SearchOption.TopDirectoryOnly));
         }
 
-        return mods
-            .Select(ToItem)
+        return DedupByFileName(ToEntries(mods).ToList())
             .OrderBy(item => item.FileName, StringComparer.OrdinalIgnoreCase)
             .ToArray();
     }
@@ -106,9 +105,50 @@ public static class PakSource
                 System.Text.RegularExpressions.RegexOptions.IgnoreCase);
     }
 
-    private static ModItem ToItem(string path)
+    private sealed record PakEntry(string FilePath, string FileName, long SizeBytes, DateTime MtimeUtc);
+
+    private static List<PakEntry> ToEntries(IEnumerable<string> paths)
     {
-        var info = new FileInfo(path);
-        return new ModItem(info.FullName, info.Name, info.Length);
+        var entries = new List<PakEntry>();
+        foreach (var path in paths)
+        {
+            try
+            {
+                var info = new FileInfo(path);
+                if (info.Exists)
+                {
+                    entries.Add(new PakEntry(
+                        info.FullName, info.Name, info.Length, info.LastWriteTimeUtc));
+                }
+            }
+            catch (IOException)
+            {
+                // unreadable metadata: skip this candidate
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+        }
+        return entries;
+    }
+
+    /// <summary>
+    /// Recursive folder scans can meet the same mod name twice (an extracted
+    /// copy, a backup subfolder). Two files named X.pak would arrive as a
+    /// duplicate-name conflict; the most recently written copy wins instead.
+    /// </summary>
+    private static IEnumerable<ModItem> DedupByFileName(IReadOnlyList<PakEntry> entries)
+    {
+        var byName = new Dictionary<string, PakEntry>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in entries)
+        {
+            if (!byName.TryGetValue(entry.FileName, out var best) ||
+                entry.MtimeUtc > best.MtimeUtc)
+            {
+                byName[entry.FileName] = entry;
+            }
+        }
+        return byName.Values
+            .Select(entry => new ModItem(entry.FilePath, entry.FileName, entry.SizeBytes));
     }
 }

@@ -85,11 +85,14 @@ public partial class App : Application
                 mods = PakSource.FromGamePaksFolder(gamePaks).Take(3).ToArray();
             }
 
-            AppSettings.Current.AutoCalibrate = false;
-            AppSettings.Current.StableSeconds = 25;
+            // Work on a detached copy: the self-test must never persist its
+            // scratch timing settings into the user's config.json.
+            var config = AppSettings.Current.Clone();
+            config.AutoCalibrate = false;
+            config.StableSeconds = 25;
             var result = Task.Run(() =>
                 TestRunner.RunAsync(
-                    AppSettings.Current, mods, AppLog.Log, default)).GetAwaiter().GetResult();
+                    config, mods, AppLog.Log, default)).GetAwaiter().GetResult();
 
             var lines = string.Join(
                 "\n",

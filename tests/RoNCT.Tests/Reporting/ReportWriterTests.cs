@@ -48,4 +48,15 @@ public sealed class ReportWriterTests : IDisposable
         Assert.Contains("name,result", text);
         Assert.Contains("\"usable, ok\"", text);
     }
+
+    [Fact]
+    public void ReportPath_SamePrefixTwice_NeverCollides()
+    {
+        var first = ReportWriter.ReportPath(_dir, "report", "json");
+        File.WriteAllText(first, "{}");
+        var second = ReportWriter.ReportPath(_dir, "report", "json");
+
+        Assert.NotEqual(first, second);
+        Assert.False(File.Exists(second));
+    }
 }

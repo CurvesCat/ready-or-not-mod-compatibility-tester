@@ -2,6 +2,47 @@
 
 All notable changes are documented here.
 
+## [Unreleased]
+
+### Fixed
+
+- Conflicting mods (overwriting the same asset with different content) are
+  split into separate test groups instead of being tested together whenever a
+  shared dependency merged them; splits are annotated in group evidence and
+  plan warnings
+- Dependency extraction now works on real cooked assets: imports are read from
+  UE5 package-import entries (mount-qualified paths) instead of bare object
+  names, and plugin content paths are normalized symmetrically with reference
+  paths. Verified read-only against a local install: zero usable references
+  before, thousands of edges after
+- The asset-analysis limit behaves identically for "Analyze dependencies" and
+  one-click tests (0 or negative now always means unlimited)
+- Incremental log reading never splits a UTF-16 character across reads and
+  carries a text overlap so fatal/menu markers straddling a read boundary are
+  no longer missed; the two duplicated log-scanning implementations were merged
+  into one tested Core component
+- Game monitoring and shutdown target only the process tree the test launched;
+  a separately started game instance is no longer clicked or closed
+- The headless self-test runs on a cloned configuration and cannot leak its
+  scratch timing values into config.json
+- Test page: dependency analysis can be cancelled and cannot run concurrently
+  with itself or a test; changing the mod selection invalidates a stale
+  analysis plan; retesting one mod keeps the other mods' results
+- Backup create/restore/delete are blocked while a test run is active so the
+  pre-test baseline cannot be overwritten mid-run
+- Launch arguments keep quoted values containing spaces intact; report files
+  no longer collide within the same second; duplicate mod names in nested
+  folders dedup to the newest copy; unreadable conflict content reports
+  Unknown instead of Duplicate; disposition uses a freshly read installed-mod
+  set; verification flags same-size file rewrites via mtime
+- CUE4Parse integration tests skip with an explicit reason instead of silently
+  passing when no game installation exists
+
+### Removed
+
+- Dead code: bare-name conflict planner path, unused clicks counter,
+  unsubscribed Localizer.LanguageChanged event
+
 ## [1.0.3] - 2026-12-13
 
 ### Fixed

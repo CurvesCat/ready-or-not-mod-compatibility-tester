@@ -70,7 +70,7 @@ public static class GameProcessService
         }
         if (!string.IsNullOrWhiteSpace(extraArgs))
         {
-            foreach (var arg in extraArgs.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            foreach (var arg in RoNCT.Core.Configuration.ArgumentTokenizer.Tokenize(extraArgs))
             {
                 startInfo.ArgumentList.Add(arg);
             }
@@ -155,8 +155,15 @@ public static class GameProcessService
 
         foreach (var pid in pids)
         {
-            try { Process.GetProcessById(pid).Kill(); }
-            catch { /* already gone */ }
+            try
+            {
+                using var process = Process.GetProcessById(pid);
+                process.Kill();
+            }
+            catch
+            {
+                // already gone
+            }
         }
     }
 

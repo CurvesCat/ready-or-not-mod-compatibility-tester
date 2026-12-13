@@ -1,4 +1,3 @@
-using System.Text;
 using RoNCT.Core.Configuration;
 using RoNCT.Core.Detection;
 
@@ -49,8 +48,7 @@ public static class CalibrationService
         double? windowAt = null;
         double? menuAt = null;
         var lastClick = DateTime.UtcNow;
-        var offset = 0;
-        bool utf16 = false;
+        var tailer = new LogTailer();
         var idleMonitor = new CpuIdleMonitor();
         var lastCpuSampleAt = DateTime.UtcNow;
         var lastOcrAt = DateTime.UtcNow;
@@ -98,7 +96,7 @@ public static class CalibrationService
                     lastCpuSampleAt = now;
                 }
 
-                var menuFound = ScanMenu(logPath, ref offset, ref utf16);
+                var menuFound = tailer.Scan(logPath, Array.Empty<string>(), MenuMarkers).Menu;
                 if (menuFound && menuAt is null)
                 {
                     menuAt = elapsed;
@@ -181,50 +179,5 @@ public static class CalibrationService
 
         var suggested = CalibrationTiming.SuggestedStable(windowAt, menuAt);
         return new CalibrationResult(windowAt, menuAt, suggested);
-    }
-
-    private static bool ScanMenu(string logPath, ref int offset, ref bool utf16)
-    {
-        if (!File.Exists(logPath))
-        {
-            return false;
-        }
-
-        byte[] data;
-        try
-        {
-            using var fs = new FileStream(logPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            if (fs.Length <= offset)
-            {
-                return false;
-            }
-            fs.Seek(offset, SeekOrigin.Begin);
-            var remaining = (int)(fs.Length - offset);
-            data = new byte[remaining];
-            fs.ReadExactly(data, 0, remaining);
-        }
-        catch
-        {
-            return false;
-        }
-
-        var text = Decode(data, offset == 0, ref utf16);
-        offset += data.Length;
-        var lowered = text.ToLowerInvariant();
-        return MenuMarkers.Any(marker => lowered.Contains(marker, StringComparison.Ordinal));
-    }
-
-    private static string Decode(byte[] data, bool isFirst, ref bool utf16)
-    {
-        if (isFirst && data.Length >= 2 &&
-            ((data[0] == 0xFF && data[1] == 0xFE) ||
-             (data[0] == 0xFE && data[1] == 0xFF)))
-        {
-            utf16 = true;
-            return Encoding.Unicode.GetString(data, 2, data.Length - 2);
-        }
-        return utf16
-            ? Encoding.Unicode.GetString(data)
-            : Encoding.UTF8.GetString(data);
     }
 }

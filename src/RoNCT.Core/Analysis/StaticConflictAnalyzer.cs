@@ -7,6 +7,7 @@ public enum StaticConflictKind
 {
     Duplicate,
     Overwrite,
+    Unknown,
 }
 
 public sealed record ConflictProvider(string PakName, string? Sha256);
@@ -48,6 +49,7 @@ public static class StaticConflictAnalyzer
 
             var providers = new List<ConflictProvider>();
             var hashes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var readFailures = 0;
             foreach (var owner in owners)
             {
                 byte[]? content = null;
@@ -59,7 +61,11 @@ public static class StaticConflictAnalyzer
                 {
                     content = null;
                 }
-                var sha = content is null ? null : Sha256(content);
+                var sha = content is null or { Length: 0 } ? null : Sha256(content);
+                if (sha is null)
+                {
+                    readFailures++;
+                }
                 providers.Add(new ConflictProvider(owner.FileName, sha));
                 if (sha is not null)
                 {
@@ -67,9 +73,13 @@ public static class StaticConflictAnalyzer
                 }
             }
 
-            var kind = hashes.Count <= 1
-                ? StaticConflictKind.Duplicate
-                : StaticConflictKind.Overwrite;
+            // Content that could not be read cannot prove equality or
+            // difference; report Unknown instead of guessing Duplicate.
+            var kind = readFailures > 0
+                ? StaticConflictKind.Unknown
+                : hashes.Count <= 1
+                    ? StaticConflictKind.Duplicate
+                    : StaticConflictKind.Overwrite;
             conflicts.Add(new StaticConflict(path, kind, providers));
         }
         return conflicts;

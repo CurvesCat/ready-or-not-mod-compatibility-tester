@@ -56,6 +56,11 @@ public sealed partial class BackupPage : Page, ILocalizablePage
 
     private void BtnCreateBackup_Click(object sender, RoutedEventArgs e)
     {
+        if (TestRunner.IsBusy)
+        {
+            StatusText.Text = Localizer.T("Common.Busy");
+            return;
+        }
         var backup = BackupDirectory();
         try
         {
@@ -76,6 +81,11 @@ public sealed partial class BackupPage : Page, ILocalizablePage
 
     private void BtnRestore_Click(object sender, RoutedEventArgs e)
     {
+        if (TestRunner.IsBusy)
+        {
+            StatusText.Text = Localizer.T("Common.Busy");
+            return;
+        }
         var backup = BackupDirectory();
         if (!File.Exists(Path.Combine(backup, BackupService.ManifestName)))
         {

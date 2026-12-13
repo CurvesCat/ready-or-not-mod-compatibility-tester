@@ -31,8 +31,10 @@ public sealed partial class TestPage : Page, ILocalizablePage
     private MainWindow? _window;
     private IReadOnlyList<ModItem>? _analysisItems;
     private DeployPlan? _analysisPlan;
+    private string? _analysisSignature;
     private CancellationTokenSource? _runCts;
     private bool _runActive;
+    private HashSet<string>? _runningNames;
     private readonly Dictionary<string, GroupOutcome> _outcomesByMod =
         new(StringComparer.OrdinalIgnoreCase);
     private string? _lastReportDir;
@@ -256,8 +258,11 @@ public sealed partial class TestPage : Page, ILocalizablePage
         using var cts = new CancellationTokenSource();
         _runCts = cts;
         var queue = _window?.DispatcherQueue;
+        var testedNames = new HashSet<string>(
+            items.Select(item => item.FileName), StringComparer.OrdinalIgnoreCase);
+        _runningNames = testedNames;
         SetRunningUi(true);
-        SetAllStatuses(QueueStatus.Running);
+        RefreshQueueRows(preserveSelection: true);
         try
         {
             var token = cts.Token;
@@ -272,11 +277,15 @@ public sealed partial class TestPage : Page, ILocalizablePage
             if (token.IsCancellationRequested)
             {
                 LogText.Text = Localizer.T("Action.Cancelled");
-                SetAllStatuses(QueueStatus.Queued);
                 return;
             }
 
-            _outcomesByMod.Clear();
+            // Only the mods tested in this run replace their previous
+            // outcome; results of earlier runs stay visible.
+            foreach (var name in testedNames)
+            {
+                _outcomesByMod.Remove(name);
+            }
             foreach (var outcome in result.Outcomes)
             {
                 foreach (var mod in outcome.Mods)
@@ -314,7 +323,6 @@ public sealed partial class TestPage : Page, ILocalizablePage
         catch (OperationCanceledException)
         {
             LogText.Text = Localizer.T("Action.Cancelled");
-            SetAllStatuses(QueueStatus.Queued);
         }
         catch (Exception exc)
         {
@@ -324,13 +332,18 @@ public sealed partial class TestPage : Page, ILocalizablePage
         {
             _runCts = null;
             _runActive = false;
+            _runningNames = null;
             SetRunningUi(false);
+            RefreshQueueRows(preserveSelection: true);
         }
     }
 
     private async void BtnAnalyze_Click(object sender, RoutedEventArgs e)
     {
-        AppLog.UserAction("dependency_analysis_only");
+        if (_runActive)
+        {
+            return;
+        }
         var items = SelectionItems();
         if (items.Count == 0)
         {
@@ -338,15 +351,24 @@ public sealed partial class TestPage : Page, ILocalizablePage
             return;
         }
 
-        Progress.Visibility = Visibility.Visible;
+        AppLog.UserAction("dependency_analysis_only");
+        _runActive = true;
+        using var cts = new CancellationTokenSource();
+        _runCts = cts;
+        _runningNames = items
+            .Select(item => item.FileName)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        SetRunningUi(true);
+        RefreshQueueRows(preserveSelection: true);
         try
         {
+            var token = cts.Token;
             var (graph, plan) = await Task.Run(async () =>
             {
                 var scan = await DependencyScanner.ScanGraphAsync(
                     items,
-                    AppSettings.Current.AssetLimit > 0 ? AppSettings.Current.AssetLimit : 100,
-                    default);
+                    AppSettings.Current.AssetLimit,
+                    token);
                 var names = items
                     .Select(item => item.FileName)
                     .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -358,6 +380,7 @@ public sealed partial class TestPage : Page, ILocalizablePage
 
             _analysisItems = items;
             _analysisPlan = plan;
+            _analysisSignature = SelectionSignature(items);
             PopulateAnalysis(graph);
             LogText.Text = string.Format(
                 Localizer.T("Analysis.RunSummary"),
@@ -367,13 +390,21 @@ public sealed partial class TestPage : Page, ILocalizablePage
                 graph.Unresolved,
                 graph.ConflictCount);
         }
+        catch (OperationCanceledException)
+        {
+            LogText.Text = Localizer.T("Action.Cancelled");
+        }
         catch (Exception exc)
         {
             LogText.Text = exc.Message;
         }
         finally
         {
-            Progress.Visibility = Visibility.Collapsed;
+            _runCts = null;
+            _runActive = false;
+            _runningNames = null;
+            SetRunningUi(false);
+            RefreshQueueRows(preserveSelection: true);
         }
     }
 
@@ -433,6 +464,7 @@ public sealed partial class TestPage : Page, ILocalizablePage
         Localizer.T(reason switch
         {
             "isolated" => "Analysis.Reason.Isolated",
+            "conflict" => "Analysis.Reason.Conflict",
             "dependency" => "Analysis.Reason.Dependency",
             "strong_dependency" => "Analysis.Reason.StrongDependency",
             "user_group" => "Analysis.Reason.UserGroup",
@@ -543,21 +575,44 @@ public sealed partial class TestPage : Page, ILocalizablePage
             : Visibility.Collapsed;
     }
 
-    private void SetAllStatuses(QueueStatus status)
-    {
-        foreach (var row in QueueRows)
-        {
-            row.Status = status;
-        }
-        RefreshQueueRows(preserveSelection: true);
-    }
-
     private void ReloadSelection()
     {
+        InvalidateAnalysisIfSelectionChanged();
         RefreshQueueRows(preserveSelection: false);
         UpdateSelectionStatus();
         ShowDetail(SelectedRow());
     }
+
+    /// <summary>
+    /// Analysis rows, the plan, and the run-groups action describe the
+    /// selection at analysis time. Once the selection changes they are
+    /// stale; keeping them would let a run test mods the user no longer
+    /// sees in the queue.
+    /// </summary>
+    private void InvalidateAnalysisIfSelectionChanged()
+    {
+        if (_analysisPlan is null)
+        {
+            return;
+        }
+        if (string.Equals(
+                SelectionSignature(SelectionItems()),
+                _analysisSignature,
+                StringComparison.Ordinal))
+        {
+            return;
+        }
+        _analysisItems = null;
+        _analysisPlan = null;
+        _analysisSignature = null;
+        AnalysisPanel.Visibility = Visibility.Collapsed;
+        RefreshGroupRows();
+    }
+
+    private static string SelectionSignature(IReadOnlyList<ModItem> items) =>
+        string.Join("|", items
+            .Select(item => item.FilePath)
+            .OrderBy(path => path, StringComparer.OrdinalIgnoreCase));
 
     private void RefreshQueueRows(bool preserveSelection)
     {
@@ -566,7 +621,7 @@ public sealed partial class TestPage : Page, ILocalizablePage
         foreach (var item in SelectionItems())
         {
             var status = QueueStatus.Queued;
-            if (_runActive)
+            if (_runningNames is not null && _runningNames.Contains(item.FileName))
             {
                 status = QueueStatus.Running;
             }

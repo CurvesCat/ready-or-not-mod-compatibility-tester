@@ -58,6 +58,13 @@ public sealed class TestRunResult
 
 public static class TestRunner
 {
+    /// <summary>
+    /// Set while a test run mutates the game Mod folder. Backup and
+    /// quarantine pages block their write actions so a manual snapshot or
+    /// restore cannot overwrite the pre-test baseline mid-run.
+    /// </summary>
+    public static volatile bool IsBusy;
+
     private static readonly string KnownExe =
         @"C:\Program Files (x86)\Steam\steamapps\common\Ready Or Not\ReadyOrNot\Binaries\Win64\ReadyOrNotSteam-Win64-Shipping.exe";
 
@@ -75,6 +82,28 @@ public static class TestRunner
         var gameRoot = ResolveGameRoot(config);
         var gameModDir = ResolveGameModDir(config, gameRoot);
 
+        AppLog.Log($"TestRunner: starting with {mods.Count} mod(s); autoCalibrate={config.AutoCalibrate}");
+        IsBusy = true;
+        try
+        {
+            return await RunCoreAsync(
+                config, mods, emit, cancellationToken, prebuiltPlan, exePath, gameModDir);
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    private static async Task<TestRunResult> RunCoreAsync(
+        AppConfig config,
+        IReadOnlyList<ModItem> mods,
+        Action<string> emit,
+        CancellationToken cancellationToken,
+        DeployPlan? prebuiltPlan,
+        string exePath,
+        string gameModDir)
+    {
         var logDir = Path.Combine(AppSettings.DataDirectory, "logs");
         var reportDir = string.IsNullOrEmpty(config.ReportDir)
             ? Path.Combine(AppSettings.DataDirectory, "reports")
@@ -90,7 +119,6 @@ public static class TestRunner
             : config.QuarantineDir;
 
         Directory.CreateDirectory(logDir);
-        AppLog.Log($"TestRunner: starting with {mods.Count} mod(s); autoCalibrate={config.AutoCalibrate}");
 
         if (config.CloseRunning)
         {
@@ -184,7 +212,6 @@ public static class TestRunner
             $"conflicts={plan.ConflictPairs.Count} warnings={plan.Warnings.Count}");
 
         var outcomes = new List<GroupOutcome>();
-        var installedNames = new ModFolderOperator(gameModDir, sessionBase).InstalledModNames();
 
         try
         {
@@ -203,6 +230,10 @@ public static class TestRunner
         }
         finally
         {
+            // Snapshot the installed set only now: Steam or the user may
+            // have changed the folder while groups were running, and the
+            // disposition must act on the current state, not the old one.
+            var installedNames = new ModFolderOperator(gameModDir, sessionBase).InstalledModNames();
             var disposed = ApplyInstalledDisposition(
                 outcomes,
                 config.Disposition,
@@ -297,7 +328,7 @@ public static class TestRunner
         emit("Analyzing asset dependencies before grouping (no game launch)...");
         var graph = await DependencyScanner.ScanGraphAsync(
             mods,
-            config.AssetLimit > 0 ? config.AssetLimit : 0,
+            config.AssetLimit,
             cancellationToken);
         emit(
             $"Dependency analysis done: {graph.Paks} pak(s), {graph.ParsedAssets} asset(s), " +

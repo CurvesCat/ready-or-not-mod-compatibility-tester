@@ -64,9 +64,6 @@ public static class DeploymentPlanner
             .Select(pair => pair.Where(scanned.Contains).ToList())
             .Where(pair => pair.Count >= 2)
             .ToList();
-        var conflictModSet = parsedConflictPairs
-            .SelectMany(pair => pair)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var requires = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
         var names = scanned.ToList();
@@ -179,60 +176,163 @@ public static class DeploymentPlanner
 
         var warnings = new List<string>();
         var groups = new List<DeployGroup>();
-        for (var index = 0; index < orderedComponents.Count; index++)
+
+        // Conflict adjacency: mods that overwrite the same asset with different
+        // content must not share a test group, or a crash cannot be attributed.
+        var conflictAdj = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var pair in parsedConflictPairs)
         {
-            var component = orderedComponents[index];
-            string reason;
-            var evidence = new List<string>();
-
-            if (component.Count == 1)
+            foreach (var a in pair)
             {
-                reason = "isolated";
+                if (!conflictAdj.TryGetValue(a, out var set))
+                {
+                    set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    conflictAdj[a] = set;
+                }
+                foreach (var b in pair)
+                {
+                    if (!string.Equals(a, b, StringComparison.OrdinalIgnoreCase))
+                    {
+                        set.Add(b);
+                    }
+                }
             }
-            else
-            {
-                var reasons = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                foreach (var source in component)
-                {
-                    if (requires.ContainsKey(source))
-                    {
-                        reasons.Add("dependency");
-                    }
-                }
-                foreach (var group in rules.Groups)
-                {
-                    if (group.Where(scanned.Contains).Count(n => component.Contains(n, StringComparer.OrdinalIgnoreCase)) > 1)
-                    {
-                        reasons.Add("user_group");
-                    }
-                }
-                foreach (var (mod, rule) in rules.Mods)
-                {
-                    if (rule.GroupWith.Any(g =>
-                            component.Contains(mod, StringComparer.OrdinalIgnoreCase) &&
-                            component.Contains(g, StringComparer.OrdinalIgnoreCase)))
-                    {
-                        reasons.Add("user_group");
-                    }
-                }
-                reason = reasons.Contains("user_group")
-                    ? "user_group"
-                    : reasons.Contains("dependency") ? "dependency" : "strong_dependency";
+        }
 
-                foreach (var source in component)
+        bool Conflicts(string a, string b) =>
+            conflictAdj.TryGetValue(a, out var set) && set.Contains(b);
+
+        var groupIndex = 0;
+        foreach (var component in orderedComponents)
+        {
+            // Greedy partition of the component into conflict-free sub-groups.
+            var subGroups = new List<List<string>>();
+            foreach (var mod in component)
+            {
+                var target = subGroups
+                    .FirstOrDefault(group => !group.Any(member => Conflicts(member, mod)));
+                if (target is null)
+                {
+                    target = new List<string>();
+                    subGroups.Add(target);
+                }
+                target.Add(mod);
+            }
+
+            foreach (var core in subGroups)
+            {
+                // Pull in transitive dependencies from the component; a
+                // dependency that conflicts with the group cannot be added.
+                var members = new List<string>(core);
+                var queue = new Queue<string>(core);
+                while (queue.Count > 0)
+                {
+                    var current = queue.Dequeue();
+                    if (!requires.TryGetValue(current, out var deps))
+                    {
+                        continue;
+                    }
+                    foreach (var dep in deps)
+                    {
+                        if (!component.Contains(dep, StringComparer.OrdinalIgnoreCase) ||
+                            members.Contains(dep, StringComparer.OrdinalIgnoreCase))
+                        {
+                            continue;
+                        }
+                        if (members.Any(member => Conflicts(member, dep)))
+                        {
+                            warnings.Add(
+                                $"{current} requires {dep}, but {dep} conflicts with this group; " +
+                                "the group is tested without it.");
+                            continue;
+                        }
+                        members.Add(dep);
+                        queue.Enqueue(dep);
+                    }
+                }
+                members.Sort(StringComparer.OrdinalIgnoreCase);
+
+                var evidence = new List<string>();
+                foreach (var source in members)
                 {
                     if (requires.TryGetValue(source, out var targets))
                     {
                         evidence.AddRange(
                             targets
-                                .Where(component.Contains)
+                                .Where(target => members.Contains(target, StringComparer.OrdinalIgnoreCase))
                                 .Select(target => $"{source} requires {target}"));
                     }
                 }
-            }
 
-            groups.Add(new DeployGroup($"g{index + 1}", component, reason, evidence));
+                var conflictPartners = members
+                    .SelectMany(member =>
+                        conflictAdj.TryGetValue(member, out var partners)
+                            ? partners.Where(partner =>
+                                scanned.Contains(partner) &&
+                                !members.Contains(partner, StringComparer.OrdinalIgnoreCase))
+                            : Enumerable.Empty<string>())
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+                foreach (var partner in conflictPartners)
+                {
+                    var holder = members.First(member => Conflicts(member, partner));
+                    evidence.Add(
+                        $"{holder} conflicts with {partner} (same asset, different content)");
+                }
+
+                string reason;
+                if (members.Count == 1)
+                {
+                    reason = conflictPartners.Length > 0 ? "conflict" : "isolated";
+                }
+                else
+                {
+                    var reasons = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (var source in members)
+                    {
+                        if (requires.ContainsKey(source) &&
+                            requires[source].Any(target =>
+                                members.Contains(target, StringComparer.OrdinalIgnoreCase)))
+                        {
+                            reasons.Add("dependency");
+                        }
+                    }
+                    foreach (var group in rules.Groups)
+                    {
+                        if (group.Count(n => members.Contains(n, StringComparer.OrdinalIgnoreCase)) > 1)
+                        {
+                            reasons.Add("user_group");
+                        }
+                    }
+                    foreach (var (mod, rule) in rules.Mods)
+                    {
+                        if (rule.GroupWith.Any(partner =>
+                                members.Contains(mod, StringComparer.OrdinalIgnoreCase) &&
+                                members.Contains(partner, StringComparer.OrdinalIgnoreCase)))
+                        {
+                            reasons.Add("user_group");
+                        }
+                    }
+                    reason = reasons.Contains("user_group")
+                        ? "user_group"
+                        : reasons.Contains("dependency") ? "dependency" : "strong_dependency";
+                }
+
+                groupIndex++;
+                groups.Add(new DeployGroup($"g{groupIndex}", members, reason, evidence));
+            }
         }
+
+        foreach (var pair in parsedConflictPairs)
+        {
+            if (pair.Count >= 2)
+            {
+                warnings.Add(
+                    "Conflicting mods isolated into separate groups: " +
+                    string.Join(" vs ", pair.Distinct(StringComparer.OrdinalIgnoreCase)));
+            }
+        }
+        warnings = warnings.Distinct(StringComparer.Ordinal).ToList();
 
         return new DeployPlan(groups, parsedConflictPairs, warnings);
     }

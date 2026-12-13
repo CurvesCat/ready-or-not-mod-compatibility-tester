@@ -37,4 +37,37 @@ public sealed class AppConfig
     public string CalibrationExePath { get; set; } = string.Empty;
     public string CalibrationExtraArgs { get; set; } = string.Empty;
     public DateTime CalibrationUtc { get; set; }
+
+    /// <summary>
+    /// Detached copy. Used by the headless self-test so its scratch values
+    /// (disabled calibration, short stable window) can never leak into the
+    /// user's saved configuration when a deeper code path calls Save().
+    /// </summary>
+    public AppConfig Clone() => new()
+    {
+        Language = Language,
+        ThemeMode = ThemeMode,
+        ModFolder = ModFolder,
+        SelectedPakFiles = new List<string>(SelectedPakFiles),
+        GameRoot = GameRoot,
+        ExePath = ExePath,
+        ExtraArgs = ExtraArgs,
+        CloseRunning = CloseRunning,
+        StableSeconds = StableSeconds,
+        StartupTimeoutSeconds = StartupTimeoutSeconds,
+        MenuHoldSeconds = MenuHoldSeconds,
+        AutoCalibrate = AutoCalibrate,
+        Disposition = Disposition,
+        ReportDir = ReportDir,
+        QuarantineDir = QuarantineDir,
+        BackupDir = BackupDir,
+        BackupEnabled = BackupEnabled,
+        BackupMaxFileMb = BackupMaxFileMb,
+        BackupMaxTotalMb = BackupMaxTotalMb,
+        AssetLimit = AssetLimit,
+        AnalyzeDeps = AnalyzeDeps,
+        CalibrationExePath = CalibrationExePath,
+        CalibrationExtraArgs = CalibrationExtraArgs,
+        CalibrationUtc = CalibrationUtc,
+    };
 }

@@ -1,30 +1,68 @@
 using RoNCT.Analysis;
+using Xunit;
 
 namespace RoNCT.Tests.Analysis;
 
 public sealed class Cue4AssetParserTests
 {
-    private const string SamplePak =
-        @"C:\Program Files (x86)\Steam\steamapps\common\Ready Or Not\ReadyOrNot\Content\Paks\pakchunk99-noNVGblur_DLC2Updated_P.pak";
-
-    private const string SampleUasset =
-        "ReadyOrNot/Content/ReadyOrNot/Assets/Advanced/Postprocess/Night_Vision/Instances/MI_NVG_Blur.uasset";
-
-    [Fact]
-    public void ParsesImportTable_OnRealSampleAsset()
+    [SkippableFact]
+    public void ParsesImportTable_OnRealSampleAssets()
     {
-        if (!File.Exists(SamplePak))
+        Skip.If(ReadyOrNotFixture.Sample is null, ReadyOrNotFixture.SkipReason);
+
+        var parser = new Cue4AssetParser();
+        var mountReferences = new List<string>();
+
+        // Regression for the import-name defect: bare object names never
+        // start with a mount prefix, so the dependency graph was always
+        // empty. A single material legitimately imports nothing outside
+        // the script classes, so scan a bounded set of paks and assets:
+        // real cooked content must surface mount-qualified references
+        // ("/Game/..." or a plugin mount) for cross-mod matching to work.
+        foreach (var pak in ReadyOrNotFixture.EnumerateModPaks().Take(8))
         {
-            return;
+            try
+            {
+                using var session = new Cue4AnalysisSession();
+                var assets = session.ListAssets(pak)
+                    .Where(path => path.EndsWith(".uasset", StringComparison.OrdinalIgnoreCase))
+                    .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
+                    .Take(25)
+                    .ToList();
+                foreach (var asset in assets)
+                {
+                    byte[] uasset;
+                    try
+                    {
+                        uasset = session.ReadFile(pak, asset);
+                    }
+                    catch
+                    {
+                        continue;
+                    }
+                    if (uasset.Length == 0)
+                    {
+                        continue;
+                    }
+                    var imports = parser.Parse(uasset, uexp: null);
+                    mountReferences.AddRange(imports.ImportNames
+                        .Where(name => name.StartsWith("/", StringComparison.Ordinal)));
+                    if (mountReferences.Count > 0)
+                    {
+                        break;
+                    }
+                }
+            }
+            catch
+            {
+                // unreadable pak: try the next one
+            }
+            if (mountReferences.Count > 0)
+            {
+                break;
+            }
         }
 
-        var uasset = new Cue4PakReader().ReadFile(SamplePak, SampleUasset);
-        var parser = new Cue4AssetParser();
-
-        var imports = parser.Parse(uasset, uexp: null);
-
-        Assert.Contains(
-            imports.ImportNames,
-            name => name.StartsWith("/Game", StringComparison.Ordinal));
+        Assert.NotEmpty(mountReferences);
     }
 }

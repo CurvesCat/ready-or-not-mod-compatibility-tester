@@ -61,6 +61,42 @@ public sealed class PakSourceTests : IDisposable
     }
 
     [Fact]
+    public void FromFolder_DedupsSameNameAcrossSubfolders_KeepingNewestCopy()
+    {
+        var old = Path.Combine(_dir, "Mod.pak");
+        File.WriteAllText(old, "old");
+        File.SetLastWriteTimeUtc(old, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        var sub = Path.Combine(_dir, "backup");
+        Directory.CreateDirectory(sub);
+        var fresh = Path.Combine(sub, "mod.pak");
+        File.WriteAllText(fresh, "new");
+        File.SetLastWriteTimeUtc(fresh, new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc));
+
+        var items = PakSource.FromFolder(_dir);
+
+        var item = Assert.Single(items);
+        Assert.Equal(fresh, item.FilePath);
+    }
+
+    [Fact]
+    public void FromFiles_DedupsSameNameKeepingNewest()
+    {
+        var a = Path.Combine(_dir, "a1", "Dup.pak");
+        var b = Path.Combine(_dir, "a2", "Dup.pak");
+        Directory.CreateDirectory(Path.GetDirectoryName(a)!);
+        Directory.CreateDirectory(Path.GetDirectoryName(b)!);
+        File.WriteAllText(a, "old");
+        File.SetLastWriteTimeUtc(a, new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        File.WriteAllText(b, "new");
+        File.SetLastWriteTimeUtc(b, new DateTime(2026, 6, 1, 0, 0, 0, DateTimeKind.Utc));
+
+        var items = PakSource.FromFiles(new[] { a, b });
+
+        var item = Assert.Single(items);
+        Assert.Equal(b, item.FilePath);
+    }
+
+    [Fact]
     public void IsModPak_RejectsBaseGamePack_AndAcceptsMods()
     {
         Assert.False(PakSource.IsModPak("pakchunk0-Windows.pak"));
